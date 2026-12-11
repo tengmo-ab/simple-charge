@@ -44,6 +44,26 @@
           "select_off_option": "Läge som stoppar"
         }
       },
+      "car": {
+        "title": "Bil (valfritt)",
+        "description": "Låt bilen säga hur länge den behöver. Välj bilens egen beräknade laddtid (till dess laddgräns). Den används när just den här bilen sitter i laddboxen; med en annan bil gäller den fasta laddtiden. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
+        "data": {
+          "car_duration_entity": "Bilens laddtidssensor",
+          "car_margin_pct": "Marginal på bilens tid",
+          "car_location_entity": "Bilens plats",
+          "car_plug_entity": "Bilens inkopplad-sensor",
+          "car_updated_entity": "Bilens data senast uppdaterad",
+          "car_refresh_button": "Knapp som hämtar färsk bildata"
+        },
+        "data_description": {
+          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Lämna tomt för att inte använda en bil.",
+          "car_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
+          "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
+          "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
+          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport, för att skilja färsk data från cachad.",
+          "car_refresh_button": "Trycks en gång, 90 s efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare)."
+        }
+      },
       "advanced": {
         "title": "Finjustering (valfritt)",
         "description": "Standardvärdena passar de flesta. Laddboxstatus, batterinivå och Garo-schema är valfria.",
@@ -128,6 +148,26 @@
         "data": {
           "select_on_option": "Läge som laddar",
           "select_off_option": "Läge som stoppar"
+        }
+      },
+      "car": {
+        "title": "Bil (valfritt)",
+        "description": "Låt bilen säga hur länge den behöver. Välj bilens egen beräknade laddtid (till dess laddgräns). Den används när just den här bilen sitter i laddboxen; med en annan bil gäller den fasta laddtiden. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
+        "data": {
+          "car_duration_entity": "Bilens laddtidssensor",
+          "car_margin_pct": "Marginal på bilens tid",
+          "car_location_entity": "Bilens plats",
+          "car_plug_entity": "Bilens inkopplad-sensor",
+          "car_updated_entity": "Bilens data senast uppdaterad",
+          "car_refresh_button": "Knapp som hämtar färsk bildata"
+        },
+        "data_description": {
+          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Lämna tomt för att inte använda en bil.",
+          "car_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
+          "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
+          "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
+          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport, för att skilja färsk data från cachad.",
+          "car_refresh_button": "Trycks en gång, 90 s efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare)."
         }
       },
       "advanced": {
@@ -278,6 +318,13 @@
           "must_finish": "Måste bli klar (oavsett pris)",
           "within_price_limits": "Inom prisgränserna"
         }
+      },
+      "duration_source": {
+        "name": "Laddtid från",
+        "state": {
+          "manual": "Fast tid",
+          "car": "Bilen (när den är inkopplad)"
+        }
       }
     },
     "datetime": {
@@ -289,6 +336,11 @@
       },
       "force_window_end": {
         "name": "Tvingat intervall slut"
+      }
+    },
+    "button": {
+      "sync_from_car": {
+        "name": "Hämta laddtid från bilen"
       }
     }
   },
@@ -321,6 +373,9 @@
   "exceptions": {
     "no_entry": {
       "message": "Ingen laddad Simple Charge-post hittades."
+    },
+    "no_car_time": {
+      "message": "Bilens laddtid finns inte just nu."
     }
   }
 }

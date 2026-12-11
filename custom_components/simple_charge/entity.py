@@ -34,6 +34,8 @@ OBJECT_IDS = {
     "deadline": "ready_by_time",
     "force_window_start": "force_window_start",
     "force_window_end": "force_window_end",
+    "duration_source": "charging_time_source",
+    "sync_from_car": "sync_charging_time_from_car",
 }
 
 

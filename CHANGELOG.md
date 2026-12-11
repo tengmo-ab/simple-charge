@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.6.0 – 2026-12-11
+
+- **New: charging time from the car.** A new optional setup step *Car* takes the
+  car's own estimate of the time to its charge limit (for example Hyundai/Kia's
+  *estimated charging time at charging station*), plus a margin (the car often
+  assumes more power than the charger gives).
+  - Used only when this car is the one in the charger: at home (optional location
+    entity) and plugged in. Car clouds often hand out cached data, so the car's
+    "not plugged in" only counts when it was reported after the charger saw a
+    plug-in; older data is treated as "probably this car". With another car the
+    fixed charging time applies.
+  - Charged time is booked against the car's reading, so a stale estimate does not
+    make the plan slide; a new reading from the car replaces it.
+  - Optional button entity (or script) pressed once, 90 s after a plug-in, to fetch
+    fresh data from the car.
+- New select **Charging time from**: *Fixed time* or *The car (when plugged in)*.
+- New button **Copy charging time from the car**: sets the fixed charging time to
+  the car's time plus margin, rounded up to whole quarters.
+- New attributes on `sensor.*_needed_charging_time`: `source`, `car_hours`,
+  `car_plugged_in` (yes / assumed / no / away) and `plugged_in_at`.
+
 ## 2.5.0 – 2026-12-11
 
 - **Fix:** a round that has started charging is finished on known prices. Before,

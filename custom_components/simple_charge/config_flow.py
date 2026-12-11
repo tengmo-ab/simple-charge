@@ -22,6 +22,12 @@ import voluptuous as vol
 from .const import (
     CONF_BATTERY_KWH,
     CONF_BLOCK_TOLERANCE,
+    CONF_CAR_DURATION_ENTITY,
+    CONF_CAR_LOCATION_ENTITY,
+    CONF_CAR_MARGIN,
+    CONF_CAR_PLUG_ENTITY,
+    CONF_CAR_REFRESH_BUTTON,
+    CONF_CAR_UPDATED_ENTITY,
     CONF_CHARGER_KW,
     CONF_CONTROL_TYPE,
     CONF_DISCONNECTED_STATES,
@@ -53,6 +59,7 @@ from .const import (
     CONTROL_SWITCH,
     CONTROL_TYPES,
     DEFAULT_BLOCK_TOLERANCE,
+    DEFAULT_CAR_MARGIN,
     DEFAULT_DISCONNECTED_STATES,
     DEFAULT_EFFICIENCY,
     DEFAULT_FINISHED_STATES,
@@ -76,6 +83,13 @@ CHARGER_KEYS = (
     CONF_LIMITER_SWITCH,
 )
 OPTIONAL_PRICE_KEYS = (CONF_FORECAST_ENTITIES, CONF_REFERENCE_ENTITY)
+CAR_KEYS = (
+    CONF_CAR_DURATION_ENTITY,
+    CONF_CAR_LOCATION_ENTITY,
+    CONF_CAR_PLUG_ENTITY,
+    CONF_CAR_UPDATED_ENTITY,
+    CONF_CAR_REFRESH_BUTTON,
+)
 OPTIONAL_ADVANCED_KEYS = (
     CONF_STATUS_ENTITY,
     CONF_SOC_ENTITY,
@@ -165,7 +179,7 @@ class _Steps:
                         self._data.pop(key, None)
             self._data.update(user_input)
             if user_input[CONF_CONTROL_TYPE] == CONTROL_NONE:
-                return await self.async_step_advanced()
+                return await self.async_step_car()
             return await self.async_step_charger_details()
 
         return self.async_show_form(  # type: ignore[attr-defined]
@@ -200,7 +214,7 @@ class _Steps:
                 self._data.update(user_input)
                 if control == CONTROL_SELECT:
                     return await self.async_step_select_options()
-                return await self.async_step_advanced()
+                return await self.async_step_car()
 
         data = self._data
         schema: dict[Any, Any] = {}
@@ -227,7 +241,7 @@ class _Steps:
                 errors["base"] = "same_option"
             else:
                 self._data.update(user_input)
-                return await self.async_step_advanced()
+                return await self.async_step_car()
 
         state = self.hass.states.get(self._data[CONF_SELECT_ENTITY])  # type: ignore[attr-defined]
         options = list(state.attributes.get("options", [])) if state else []
@@ -258,6 +272,38 @@ class _Steps:
             step_id="select_options",
             data_schema=vol.Schema({on_key: on_sel, off_key: off_sel}),
             errors=errors,
+        )
+
+    async def async_step_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            for key in CAR_KEYS:
+                if not user_input.get(key):
+                    self._data.pop(key, None)
+                    user_input.pop(key, None)
+            self._data.update(user_input)
+            return await self.async_step_advanced()
+
+        data = self._data
+        schema = {
+            vol.Optional(CONF_CAR_DURATION_ENTITY, description=_suggest(data, CONF_CAR_DURATION_ENTITY)): _entity(
+                ["sensor", "input_number", "number"]
+            ),
+            vol.Required(CONF_CAR_MARGIN, default=data.get(CONF_CAR_MARGIN, DEFAULT_CAR_MARGIN)): _number(0, 100, 1, "%"),
+            vol.Optional(CONF_CAR_LOCATION_ENTITY, description=_suggest(data, CONF_CAR_LOCATION_ENTITY)): _entity(
+                ["device_tracker", "person", "binary_sensor"]
+            ),
+            vol.Optional(CONF_CAR_PLUG_ENTITY, description=_suggest(data, CONF_CAR_PLUG_ENTITY)): _entity(
+                ["binary_sensor", "input_boolean"]
+            ),
+            vol.Optional(CONF_CAR_UPDATED_ENTITY, description=_suggest(data, CONF_CAR_UPDATED_ENTITY)): _entity(
+                ["sensor", "input_datetime"]
+            ),
+            vol.Optional(CONF_CAR_REFRESH_BUTTON, description=_suggest(data, CONF_CAR_REFRESH_BUTTON)): _entity(
+                ["button", "script"]
+            ),
+        }
+        return self.async_show_form(  # type: ignore[attr-defined]
+            step_id="car", data_schema=vol.Schema(schema)
         )
 
     async def async_step_advanced(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

@@ -7,7 +7,15 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DEADLINE_MODES, MODES, SET_DEADLINE_MODE, SET_MODE
+from .const import (
+    CONF_CAR_DURATION_ENTITY,
+    DEADLINE_MODES,
+    DURATION_SOURCES,
+    MODES,
+    SET_DEADLINE_MODE,
+    SET_DURATION_SOURCE,
+    SET_MODE,
+)
 from .coordinator import SimpleChargeConfigEntry, SimpleChargeCoordinator
 from .entity import SimpleChargeEntity
 
@@ -18,19 +26,20 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        [
-            SettingSelect(coordinator, "mode", SET_MODE, MODES, "mdi:auto-mode"),
-            SettingSelect(
-                coordinator,
-                "deadline_mode",
-                SET_DEADLINE_MODE,
-                DEADLINE_MODES,
-                "mdi:flag-checkered",
-                EntityCategory.CONFIG,
-            ),
-        ]
-    )
+    selects = [
+        SettingSelect(coordinator, "mode", SET_MODE, MODES, "mdi:auto-mode"),
+        SettingSelect(
+            coordinator,
+            "deadline_mode",
+            SET_DEADLINE_MODE,
+            DEADLINE_MODES,
+            "mdi:flag-checkered",
+            EntityCategory.CONFIG,
+        ),
+    ]
+    if coordinator.options.get(CONF_CAR_DURATION_ENTITY):
+        selects.append(SettingSelect(coordinator, "duration_source", SET_DURATION_SOURCE, DURATION_SOURCES, "mdi:car-clock"))
+    async_add_entities(selects)
 
 
 class SettingSelect(SimpleChargeEntity, SelectEntity):

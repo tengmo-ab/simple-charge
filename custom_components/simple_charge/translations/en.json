@@ -44,6 +44,26 @@
           "select_off_option": "Option that stops"
         }
       },
+      "car": {
+        "title": "Car (optional)",
+        "description": "Let the car say how long it needs. Pick the car's own charging time estimate (to its charge limit). It is used while this car is the one in the charger; with another car the fixed charging time applies. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
+        "data": {
+          "car_duration_entity": "Car's charging time sensor",
+          "car_margin_pct": "Margin on the car's time",
+          "car_location_entity": "Car location",
+          "car_plug_entity": "Car plugged in sensor",
+          "car_updated_entity": "Car data last updated",
+          "car_refresh_button": "Button that fetches fresh car data"
+        },
+        "data_description": {
+          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Leave empty to not use a car.",
+          "car_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
+          "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
+          "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
+          "car_updated_entity": "A timestamp of the car's last real report, used to tell fresh data from cached.",
+          "car_refresh_button": "Pressed once, 90 s after a car is plugged in (it wakes the car, so it is not pressed more often)."
+        }
+      },
       "advanced": {
         "title": "Fine tuning (optional)",
         "description": "The defaults work for most people. Charger status, battery level and Garo schedule are optional.",
@@ -128,6 +148,26 @@
         "data": {
           "select_on_option": "Option that charges",
           "select_off_option": "Option that stops"
+        }
+      },
+      "car": {
+        "title": "Car (optional)",
+        "description": "Let the car say how long it needs. Pick the car's own charging time estimate (to its charge limit). It is used while this car is the one in the charger; with another car the fixed charging time applies. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
+        "data": {
+          "car_duration_entity": "Car's charging time sensor",
+          "car_margin_pct": "Margin on the car's time",
+          "car_location_entity": "Car location",
+          "car_plug_entity": "Car plugged in sensor",
+          "car_updated_entity": "Car data last updated",
+          "car_refresh_button": "Button that fetches fresh car data"
+        },
+        "data_description": {
+          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Leave empty to not use a car.",
+          "car_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
+          "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
+          "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
+          "car_updated_entity": "A timestamp of the car's last real report, used to tell fresh data from cached.",
+          "car_refresh_button": "Pressed once, 90 s after a car is plugged in (it wakes the car, so it is not pressed more often)."
         }
       },
       "advanced": {
@@ -278,6 +318,13 @@
           "must_finish": "Must finish (ignore price)",
           "within_price_limits": "Within price limits"
         }
+      },
+      "duration_source": {
+        "name": "Charging time from",
+        "state": {
+          "manual": "Fixed time",
+          "car": "The car (when plugged in)"
+        }
       }
     },
     "datetime": {
@@ -289,6 +336,11 @@
       },
       "force_window_end": {
         "name": "Force window end"
+      }
+    },
+    "button": {
+      "sync_from_car": {
+        "name": "Copy charging time from the car"
       }
     }
   },
@@ -321,6 +373,9 @@
   "exceptions": {
     "no_entry": {
       "message": "No loaded Simple Charge entry found."
+    },
+    "no_car_time": {
+      "message": "The car's charging time is not available right now."
     }
   }
 }

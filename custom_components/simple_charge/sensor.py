@@ -93,6 +93,10 @@ def _duration_attrs(c: SimpleChargeCoordinator) -> dict[str, Any]:
         "car_connected": c.connected,
         "car_full": c.round.finished,
         "round_started": c.round_started,
+        "source": "battery_level" if c.duration_from_soc else ("car" if c.duration_from_car else "manual"),
+        "car_hours": round(c.car_needed.total_seconds() / 3600, 3) if c.car_needed is not None else None,
+        "car_plugged_in": str(c.car_plug) if c.car_plug is not None else None,
+        "plugged_in_at": c.plugged_at.isoformat() if c.plugged_at else None,
         "from_battery_level": c.duration_from_soc,
     }
 

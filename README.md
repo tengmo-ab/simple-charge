@@ -25,7 +25,8 @@ charge and why.
    calculated from the car's level and your target instead.
    A fixed time is per round: time already charged counts, so 2 h means 2 h in
    total. A round ends after 6 h without charging, and the next one starts again
-   with the full time. With a *charger status sensor* (optional) the time only
+   with the full time. With a *car charging time sensor* (optional, see *Car*
+   below) the car says how long it needs while it is the one plugged in. With a *charger status sensor* (optional) the time only
    counts while a car is plugged in, plugging in starts a new round at once, and
    a car that reports it is full ends the round.
 2. **Cheap enough?** A slot may be used if it is at or below both limits you
@@ -90,6 +91,7 @@ Manual install: copy `custom_components/simple_charge` into your
 | Prices | One or more price sensors with today's/tomorrow's prices. Optional forecast sensors and an optional reference average sensor. |
 | Charger | How to start/stop charging: a **switch**, a **mode select** (one option charges, one stops), your own **start/stop scripts**, or **only plan** (use the *Charge now* sensor in your own automations). |
 | Charger entities | The switch/select/scripts, plus an optional *current limiter switch* that is turned off while charging. |
+| Car (optional) | The car's own charging time sensor and a margin, plus optional location, plug sensor, "last updated" timestamp and a button that fetches fresh car data. |
 | Fine tuning | Hysteresis, forecast margin, max wait, prefer one block, charger status sensor (car plugged in), battery level + battery size + charger power, optional Garo schedule. |
 
 Everything can be changed later under **Configure**.
@@ -129,6 +131,8 @@ Prices are used in the sensor's own unit, so set the max price in that unit too.
 | `datetime.<name>_force_window_start` / `_end` | Always charge inside this window. |
 | `switch.<name>_use_price_forecast` | Only when forecast sensors are set up. |
 | `number.<name>_target_battery_level` | Only when battery level and size are set up. |
+| `select.<name>_charging_time_source` | *Fixed time* or *The car (when plugged in)*. Only with a car set up. |
+| `button.<name>_sync_charging_time_from_car` | Copies the car's time (+ margin, whole quarters) into *Charging time*. Only with a car set up. |
 | `switch.<name>_write_garo_schedule` | Only when a Garo schedule sensor is set up. |
 
 ### Actions
@@ -201,9 +205,29 @@ Version 1 of this idea was a template `binary_sensor` plus two automations. To m
    `binary_sensor.<name>_charge_now` or rename the new entity to the old entity id
    (Settings → Entities → the entity → ⚙ → Entity ID).
 
+### Car
+
+The *Car* step lets one car say how long it needs, for example with the
+Hyundai/Kia integration (`kia_uvo`):
+
+| Field | Hyundai/Kia example |
+| --- | --- |
+| Car's charging time sensor | `sensor.<car>_estimated_charging_time_at_charging_station` (minutes to the AC charge limit) |
+| Margin | 15 % for an 11 kW car on a charger that gives about 9 kW |
+| Car location | `device_tracker.<car>_location` |
+| Car plugged in sensor | `binary_sensor.<car>_ev_battery_plug` |
+| Car data last updated | `sensor.<car>_last_updated` |
+| Button that fetches fresh car data | `button.<car>_force_update` (pressed once per plug-in; it wakes the car) |
+
+The car's time is used when *Charging time from* is *The car* and the car is the
+one in the charger. `sensor.<name>_needed_charging_time` shows the decision in
+`source` and `car_plugged_in`: *yes* (the car says so), *assumed* (its data is
+older than the plug-in), *no* (it says it is not plugged in, after the plug-in:
+another car) or *away*.
+
 ## Roadmap
 
-- Several cars (which car is plugged in) with their own battery size and target.
+- Several cars with their own charging time sensors.
 - Charging power from the charger itself to fine-tune the needed time.
 
 ## Development

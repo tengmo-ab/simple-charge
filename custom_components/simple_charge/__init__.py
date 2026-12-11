@@ -23,6 +23,7 @@ from .coordinator import SimpleChargeConfigEntry, SimpleChargeCoordinator
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.DATETIME,
     Platform.NUMBER,
     Platform.SELECT,

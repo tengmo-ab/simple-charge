@@ -350,3 +350,45 @@ def needed_duration_from_soc(
     missing = max(0.0, min(target, 100.0) - max(soc, 0.0))
     hours = missing / 100.0 * battery_kwh / (charger_kw * efficiency)
     return timedelta(hours=hours)
+
+
+class CarPlug(StrEnum):
+    """Is the car with the charging-time sensor the one in the charger?"""
+
+    YES = "yes"  # the car says it is plugged in
+    ASSUMED = "assumed"  # the car's data is older than the plug-in, so it may well be
+    NO = "no"  # the car says it is not plugged in, with data newer than the plug-in
+    AWAY = "away"  # the car is not at home
+
+
+def car_plug_state(
+    home: bool | None,
+    plug_on: bool | None,
+    car_updated: datetime | None,
+    plugged_at: datetime | None,
+) -> CarPlug:
+    """Decide whether the charger's car is this car.
+
+    Car clouds often hand out cached data, so "not plugged in" only counts when the
+    car reported it after the charger saw a car being plugged in.
+    """
+    if home is False:
+        return CarPlug.AWAY
+    if plug_on is True or plug_on is None:
+        return CarPlug.YES if plug_on else CarPlug.ASSUMED
+    if car_updated is not None and plugged_at is not None and car_updated > plugged_at:
+        return CarPlug.NO
+    return CarPlug.ASSUMED
+
+
+def remaining_from_car(car_needed: timedelta, charged: timedelta, charged_at_reading: timedelta) -> timedelta:
+    """The car's own estimate minus what was charged after the car reported it."""
+    left = car_needed - max(charged - charged_at_reading, timedelta())
+    return left if left >= ROUND_MIN_REMAINING else timedelta()
+
+
+def car_hours_with_margin(car_needed: timedelta, margin_pct: float, step: timedelta = timedelta(minutes=15)) -> float:
+    """The car's estimate plus a margin, rounded up to whole quarters, in hours."""
+    padded = car_needed * (1 + margin_pct / 100.0)
+    steps = -(-padded // step)  # ceiling division of timedeltas
+    return steps * step.total_seconds() / 3600

@@ -38,6 +38,13 @@ CONF_DISCONNECTED_STATES: Final = "disconnected_states"
 CONF_FINISHED_STATES: Final = "finished_states"
 CONF_BLOCK_TOLERANCE: Final = "block_tolerance_pct"
 
+CONF_CAR_DURATION_ENTITY: Final = "car_duration_entity"
+CONF_CAR_LOCATION_ENTITY: Final = "car_location_entity"
+CONF_CAR_PLUG_ENTITY: Final = "car_plug_entity"
+CONF_CAR_UPDATED_ENTITY: Final = "car_updated_entity"
+CONF_CAR_REFRESH_BUTTON: Final = "car_refresh_button"
+CONF_CAR_MARGIN: Final = "car_margin_pct"
+
 CONF_GARO_SCHEDULE_ENTITY: Final = "garo_schedule_entity"
 CONF_GARO_CHARGE_LIMIT: Final = "garo_charge_limit"
 
@@ -56,6 +63,7 @@ DEFAULT_GARO_CHARGE_LIMIT: Final = 16
 DEFAULT_DISCONNECTED_STATES: Final = "NOT_CONNECTED, off, disconnected, unplugged"
 DEFAULT_FINISHED_STATES: Final = "CHARGING_FINISHED"
 DEFAULT_BLOCK_TOLERANCE: Final = 1.0
+DEFAULT_CAR_MARGIN: Final = 10.0
 
 # Runtime settings (changed through the integration's own entities) ---------
 SET_MODE: Final = "mode"
@@ -71,6 +79,11 @@ SET_WINDOW_START: Final = "force_window_start"
 SET_WINDOW_END: Final = "force_window_end"
 SET_TARGET_SOC: Final = "target_soc"
 SET_GARO_SYNC: Final = "garo_schedule_sync"
+SET_DURATION_SOURCE: Final = "duration_source"
+
+SOURCE_MANUAL: Final = "manual"
+SOURCE_CAR: Final = "car"
+DURATION_SOURCES: Final = [SOURCE_MANUAL, SOURCE_CAR]
 
 MODE_SMART: Final = "smart"
 MODE_FORCE: Final = "force"
@@ -95,6 +108,7 @@ DEFAULT_SETTINGS: Final = {
     SET_WINDOW_END: None,
     SET_TARGET_SOC: 80.0,
     SET_GARO_SYNC: False,
+    SET_DURATION_SOURCE: SOURCE_CAR,
 }
 
 STORAGE_VERSION: Final = 1
