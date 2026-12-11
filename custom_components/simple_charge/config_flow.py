@@ -53,6 +53,7 @@ from .const import (
     CONF_STATUS_ENTITY,
     CONF_STOP_SCRIPT,
     CONF_SWITCH_ENTITY,
+    CONF_WAKE_MINUTES,
     CONTROL_NONE,
     CONTROL_SCRIPT,
     CONTROL_SELECT,
@@ -68,6 +69,7 @@ from .const import (
     DEFAULT_HYSTERESIS,
     DEFAULT_MAX_WAIT_HOURS,
     DEFAULT_REFERENCE_DAYS,
+    DEFAULT_WAKE_MINUTES,
     DOMAIN,
     NAME,
 )
@@ -299,7 +301,7 @@ class _Steps:
                 ["sensor", "input_datetime"]
             ),
             vol.Optional(CONF_CAR_REFRESH_BUTTON, description=_suggest(data, CONF_CAR_REFRESH_BUTTON)): _entity(
-                ["button", "script"]
+                ["button", "input_button", "script"]
             ),
         }
         return self.async_show_form(  # type: ignore[attr-defined]
@@ -344,6 +346,9 @@ class _Steps:
                 CONF_FINISHED_STATES,
                 description={"suggested_value": data.get(CONF_FINISHED_STATES, DEFAULT_FINISHED_STATES)},
             ): str,
+            vol.Required(CONF_WAKE_MINUTES, default=data.get(CONF_WAKE_MINUTES, DEFAULT_WAKE_MINUTES)): _number(
+                0, 10, 0.5, "min"
+            ),
             vol.Optional(CONF_SOC_ENTITY, description=_suggest(data, CONF_SOC_ENTITY)): _entity(
                 ["sensor", "input_number", "number"]
             ),

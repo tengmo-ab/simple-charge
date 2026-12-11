@@ -37,6 +37,7 @@ CONF_STATUS_ENTITY: Final = "status_entity"
 CONF_DISCONNECTED_STATES: Final = "disconnected_states"
 CONF_FINISHED_STATES: Final = "finished_states"
 CONF_BLOCK_TOLERANCE: Final = "block_tolerance_pct"
+CONF_WAKE_MINUTES: Final = "wake_charge_minutes"
 
 CONF_CAR_DURATION_ENTITY: Final = "car_duration_entity"
 CONF_CAR_LOCATION_ENTITY: Final = "car_location_entity"
@@ -64,6 +65,7 @@ DEFAULT_DISCONNECTED_STATES: Final = "NOT_CONNECTED, off, disconnected, unplugge
 DEFAULT_FINISHED_STATES: Final = "CHARGING_FINISHED"
 DEFAULT_BLOCK_TOLERANCE: Final = 1.0
 DEFAULT_CAR_MARGIN: Final = 10.0
+DEFAULT_WAKE_MINUTES: Final = 0.0
 
 # Runtime settings (changed through the integration's own entities) ---------
 SET_MODE: Final = "mode"

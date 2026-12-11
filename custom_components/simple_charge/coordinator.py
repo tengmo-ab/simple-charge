@@ -45,6 +45,7 @@ from .const import (
     CONF_REFERENCE_ENTITY,
     CONF_SOC_ENTITY,
     CONF_STATUS_ENTITY,
+    CONF_WAKE_MINUTES,
     DEADLINE_LIMITS,
     DEFAULT_BLOCK_TOLERANCE,
     DEFAULT_CAR_MARGIN,
@@ -57,6 +58,7 @@ from .const import (
     DEFAULT_MAX_WAIT_HOURS,
     DEFAULT_REFERENCE_DAYS,
     DEFAULT_SETTINGS,
+    DEFAULT_WAKE_MINUTES,
     DOMAIN,
     MODE_FORCE,
     MODE_PAUSED,
@@ -100,9 +102,10 @@ DATETIME_SETTINGS = (SET_DEADLINE, SET_WINDOW_START, SET_WINDOW_END)
 NORDPOOL_REFRESH = timedelta(minutes=30)
 GARO_SYNC_INTERVAL = timedelta(minutes=5)
 MIN_SESSION_FOR_LAST_CHARGE = timedelta(minutes=14)
-# Wait a little after a plug-in before asking the car for fresh data, so the car
-# has noticed the cable itself.
+# Wait a little after a plug-in (or after the wake-up charge) before asking the
+# car for fresh data, so the car has noticed the cable and reported to its cloud.
 CAR_REFRESH_DELAY = timedelta(seconds=90)
+CAR_REFRESH_AFTER_WAKE = timedelta(seconds=60)
 DURATION_UNITS = {"s": 1 / 60, "min": 1.0, "h": 60.0, "d": 1440.0}
 
 type SimpleChargeConfigEntry = ConfigEntry[SimpleChargeCoordinator]
@@ -156,6 +159,10 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         self._car_reading: tuple[Any, ...] | None = None
         self._charged_at_car_reading = timedelta()
         self.plugged_at: datetime | None = None
+        # A short charge right after a plug-in, so the car wakes up, reports to its
+        # cloud and works out its charging time. Never booked into the round.
+        self.wake_until: datetime | None = None
+        self._last_was_wake = False
         self.round = ChargeRound()
         # Is a car plugged in? None = no status entity, or it has no usable state.
         self.connected: bool | None = None
@@ -438,15 +445,26 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             return
         self.plugged_at = now
         self._save()
+        wake = timedelta(minutes=float(self.options.get(CONF_WAKE_MINUTES, DEFAULT_WAKE_MINUTES)))
+        if wake > timedelta():
+            self.wake_until = now + wake
+
+            @callback
+            def _wake_over(_now: datetime) -> None:
+                self.hass.async_create_task(self.async_refresh())
+
+            self._unsubs.append(async_call_later(self.hass, wake + timedelta(seconds=1), _wake_over))
         button = self.options.get(CONF_CAR_REFRESH_BUTTON)
         if button:
 
             @callback
             def _refresh(_now: datetime) -> None:
-                domain, service = ("script", "turn_on") if button.startswith("script.") else ("button", "press")
+                domain = button.split(".", 1)[0]
+                service = "turn_on" if domain == "script" else "press"
                 self.hass.async_create_task(self.hass.services.async_call(domain, service, {"entity_id": button}, blocking=False))
 
-            self._unsubs.append(async_call_later(self.hass, CAR_REFRESH_DELAY, _refresh))
+            delay = wake + CAR_REFRESH_AFTER_WAKE if wake > timedelta() else CAR_REFRESH_DELAY
+            self._unsubs.append(async_call_later(self.hass, delay, _refresh))
 
     def _update_car(self) -> None:
         """Use the car's own charging time when it is the car in the charger."""
@@ -519,7 +537,9 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         self.connected, finished = self._charger_status()
         self._track_plug_in(now)
         round_before = (self.round.charged, self.round.connected, self.round.finished)
-        self.round.advance(now, bool(self._last_charge_now), self.connected, finished)
+        # The wake-up charge is not charging the round asked for.
+        charged_for_round = bool(self._last_charge_now) and not self._last_was_wake
+        self.round.advance(now, charged_for_round, self.connected, finished)
         self._update_car()
         if self.duration_from_soc:
             self.remaining = self.duration
@@ -570,7 +590,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                 deadline=deadline,
                 deadline_respects_limits=settings.get(SET_DEADLINE_MODE) == DEADLINE_LIMITS,
                 force_windows=windows,
-                currently_charging=bool(self._last_charge_now),
+                currently_charging=bool(self._last_charge_now) and not self._last_was_wake,
                 hysteresis_pct=float(self.options.get(CONF_HYSTERESIS, DEFAULT_HYSTERESIS)),
                 forecast_margin_pct=float(self.options.get(CONF_FORECAST_MARGIN, DEFAULT_FORECAST_MARGIN)),
                 use_forecast=bool(settings.get(SET_USE_FORECAST)) and not waited_too_long,
@@ -590,6 +610,13 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         elif mode == MODE_FORCE:
             plan.charge_now = True
             plan.reason = Reason.FORCED
+
+        if self.wake_until is not None and (now >= self.wake_until or self.connected is False):
+            self.wake_until = None
+        if self.wake_until is not None and mode != MODE_PAUSED and not plan.charge_now:
+            plan.charge_now = True
+            plan.reason = Reason.WAKE_UP
+        self._last_was_wake = plan.reason is Reason.WAKE_UP
 
         self._track_sessions(plan.charge_now, now)
         await self._drive_charger(plan, mode)

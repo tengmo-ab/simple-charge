@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0 – 2026-12-11
+
+- **New: wake-up charge after plug-in** (*Fine tuning*, 0 = off). Charges for a
+  short while right after a car is plugged in, whatever the price, so the car wakes
+  up, reports to its cloud and works out its charging time. The status shows
+  *Wake-up charge*. It is not booked as charging time and does not count as a
+  started round, so the forecast still works. Needs the charger status sensor.
+- The button that fetches fresh car data is pressed 60 s after the wake-up charge
+  (or 90 s after the plug-in without one). It may now also be an `input_button`.
+
 ## 2.6.0 – 2026-12-11
 
 - **New: charging time from the car.** A new optional setup step *Car* takes the

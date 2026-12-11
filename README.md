@@ -92,7 +92,7 @@ Manual install: copy `custom_components/simple_charge` into your
 | Charger | How to start/stop charging: a **switch**, a **mode select** (one option charges, one stops), your own **start/stop scripts**, or **only plan** (use the *Charge now* sensor in your own automations). |
 | Charger entities | The switch/select/scripts, plus an optional *current limiter switch* that is turned off while charging. |
 | Car (optional) | The car's own charging time sensor and a margin, plus optional location, plug sensor, "last updated" timestamp and a button that fetches fresh car data. |
-| Fine tuning | Hysteresis, forecast margin, max wait, prefer one block, charger status sensor (car plugged in), battery level + battery size + charger power, optional Garo schedule. |
+| Fine tuning | Hysteresis, forecast margin, max wait, prefer one block, charger status sensor (car plugged in), wake-up charge after plug-in, battery level + battery size + charger power, optional Garo schedule. |
 
 Everything can be changed later under **Configure**.
 
@@ -218,6 +218,10 @@ Hyundai/Kia integration (`kia_uvo`):
 | Car plugged in sensor | `binary_sensor.<car>_ev_battery_plug` |
 | Car data last updated | `sensor.<car>_last_updated` |
 | Button that fetches fresh car data | `button.<car>_force_update` (pressed once per plug-in; it wakes the car) |
+
+A *wake-up charge* (Fine tuning, for example 1 min) right after the plug-in makes
+most cars report to their cloud at once, so the charging time is fresh before the
+plan is made. It costs a few öre and is not counted as charging time.
 
 The car's time is used when *Charging time from* is *The car* and the car is the
 one in the charger. `sensor.<name>_needed_charging_time` shows the decision in

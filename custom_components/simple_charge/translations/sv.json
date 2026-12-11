@@ -76,6 +76,7 @@
           "status_entity": "Laddboxens statussensor (bil inkopplad)",
           "disconnected_states": "Lägen som betyder att ingen bil är inkopplad",
           "finished_states": "Lägen som betyder att bilen är full",
+          "wake_charge_minutes": "Väckladdning vid inkoppling",
           "soc_entity": "Bilens batterinivå-sensor",
           "battery_kwh": "Användbar batteristorlek",
           "charger_kw": "Laddeffekt",
@@ -92,6 +93,7 @@
           "status_entity": "Valfri. Med den räknas laddtid bara när en bil är inkopplad, en ny runda startar direkt vid inkoppling och en full bil avslutar rundan. För Garo: statussensorn.",
           "disconnected_states": "Kommaseparerade, stora eller små bokstäver spelar ingen roll. Garo: NOT_CONNECTED. En binär kontaktsensor: off.",
           "finished_states": "Kommaseparerade. Garo: CHARGING_FINISHED. Lämna tomt för att inte använda det.",
+          "wake_charge_minutes": "Ladda så här länge direkt när en bil kopplas in, oavsett pris, så bilen vaknar, rapporterar till sitt moln och räknar ut sin laddtid. Kräver laddboxens statussensor. Räknas inte som laddtid. 0 = av.",
           "soc_entity": "Med batterinivå, storlek och effekt ifyllda räknas laddtiden från målnivån i stället för den fasta tiden.",
           "garo_schedule_entity": "Skriver planen till Garo-boxens eget schema (garo_wallbox-integrationen) så den laddar även om wifi tappas. Simple Charge äger då schemat."
         }
@@ -182,6 +184,7 @@
           "status_entity": "Laddboxens statussensor (bil inkopplad)",
           "disconnected_states": "Lägen som betyder att ingen bil är inkopplad",
           "finished_states": "Lägen som betyder att bilen är full",
+          "wake_charge_minutes": "Väckladdning vid inkoppling",
           "soc_entity": "Bilens batterinivå-sensor",
           "battery_kwh": "Användbar batteristorlek",
           "charger_kw": "Laddeffekt",
@@ -198,6 +201,7 @@
           "status_entity": "Valfri. Med den räknas laddtid bara när en bil är inkopplad, en ny runda startar direkt vid inkoppling och en full bil avslutar rundan. För Garo: statussensorn.",
           "disconnected_states": "Kommaseparerade, stora eller små bokstäver spelar ingen roll. Garo: NOT_CONNECTED. En binär kontaktsensor: off.",
           "finished_states": "Kommaseparerade. Garo: CHARGING_FINISHED. Lämna tomt för att inte använda det.",
+          "wake_charge_minutes": "Ladda så här länge direkt när en bil kopplas in, oavsett pris, så bilen vaknar, rapporterar till sitt moln och räknar ut sin laddtid. Kräver laddboxens statussensor. Räknas inte som laddtid. 0 = av.",
           "soc_entity": "Med batterinivå, storlek och effekt ifyllda räknas laddtiden från målnivån i stället för den fasta tiden.",
           "garo_schedule_entity": "Skriver planen till Garo-boxens eget schema (garo_wallbox-integrationen) så den laddar även om wifi tappas. Simple Charge äger då schemat."
         }
@@ -249,7 +253,8 @@
           "too_expensive": "För dyrt",
           "no_prices": "Inga priser",
           "nothing_needed": "Inget behov",
-          "not_connected": "Ingen bil inkopplad"
+          "not_connected": "Ingen bil inkopplad",
+          "wake_up": "Väckladdning (bilen synkar)"
         }
       },
       "next_start": {

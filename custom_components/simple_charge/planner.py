@@ -39,6 +39,7 @@ class Reason(StrEnum):
     NO_PRICES = "no_prices"
     NOTHING_NEEDED = "nothing_needed"
     NOT_CONNECTED = "not_connected"
+    WAKE_UP = "wake_up"
 
 
 @dataclass(frozen=True, slots=True)
