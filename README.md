@@ -42,7 +42,8 @@ charge and why.
    days, forecast slots compete too, made 15 % more expensive as a safety margin.
    If a later day is clearly cheaper, Simple Charge waits. It never charges on a
    forecast, and it stops waiting when the car has gone too long without a charge
-   (default 72 h).
+   (default 72 h). Once a round has started charging, the rest of it is charged on
+   known prices: the forecast no longer competes.
 5. **Ready by.** With a deadline switched on, only slots before the deadline are
    used and the forecast is ignored. *Ready by mode* decides about price:
    - **Must finish** (default) – price limits are ignored, the car is done in time

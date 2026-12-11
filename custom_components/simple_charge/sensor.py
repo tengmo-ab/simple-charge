@@ -92,6 +92,7 @@ def _duration_attrs(c: SimpleChargeCoordinator) -> dict[str, Any]:
         "round_last_charging": c.round.last_charging.isoformat() if c.round.last_charging else None,
         "car_connected": c.connected,
         "car_full": c.round.finished,
+        "round_started": c.round_started,
         "from_battery_level": c.duration_from_soc,
     }
 

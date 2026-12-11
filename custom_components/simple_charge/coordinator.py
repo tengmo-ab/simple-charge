@@ -362,6 +362,11 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         else:
             self.duration = manual
 
+    @property
+    def round_started(self) -> bool:
+        """Charging has been booked in the current round and some is still needed."""
+        return self.round.charged > timedelta() and self.remaining > timedelta()
+
     def _charger_status(self) -> tuple[bool | None, bool]:
         """(car connected, car reports full) from the optional charger status entity."""
         entity_id = self.options.get(CONF_STATUS_ENTITY)
@@ -427,6 +432,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                 hysteresis_pct=float(self.options.get(CONF_HYSTERESIS, DEFAULT_HYSTERESIS)),
                 forecast_margin_pct=float(self.options.get(CONF_FORECAST_MARGIN, DEFAULT_FORECAST_MARGIN)),
                 use_forecast=bool(settings.get(SET_USE_FORECAST)) and not waited_too_long,
+                round_started=self.round_started,
                 block_tolerance=max(typical_price or 0.0, 0.0) * block_pct / 100.0,
             )
         )

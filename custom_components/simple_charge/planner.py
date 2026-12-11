@@ -13,6 +13,8 @@ slots are ever charged. A deadline ("ready by") only allows slots before it and
 turns the forecast off. In the default "must finish" mode it also ignores the
 price caps, so the car is done in time whatever it costs; in "within price
 limits" mode the caps still apply and the car may end up only partly charged.
+Once a round has started charging, the forecast no longer competes: the rest of
+the round is charged on known prices instead of being pushed to a later day.
 A force window always charges. When one unbroken block costs almost the same as
 the scattered cheapest slots, the block is used instead (fewer starts and stops).
 """
@@ -74,6 +76,9 @@ class PlanInput:
     hysteresis_pct: float = 15.0
     forecast_margin_pct: float = 15.0
     use_forecast: bool = True
+    # Charging has started in this round: finish it on known prices, the forecast
+    # may no longer take over the rest.
+    round_started: bool = False
     forecast_horizon: timedelta = timedelta(days=2)
     # One unbroken block may cost this much more per unit (average price, in the
     # price unit) than the scattered cheapest slots. 0 = always the cheapest slots.
@@ -220,7 +225,7 @@ def make_plan(data: PlanInput) -> Plan:
             candidates = [s for s in future if cheap_enough(s)]
 
             pool = list(candidates)
-            if data.use_forecast and data.forecast:
+            if data.use_forecast and data.forecast and not data.round_started:
                 last_known = future[-1].end
                 horizon_end = now + data.forecast_horizon
                 factor = 1 + data.forecast_margin_pct / 100.0

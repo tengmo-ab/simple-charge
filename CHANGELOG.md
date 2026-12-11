@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 – 2026-12-11
+
+- **Fix:** a round that has started charging is finished on known prices. Before,
+  the forecast kept competing during the round: on 10 Dec forecast quarters two days
+  ahead were added one by one as the 48 h horizon moved, pushed the rest of the
+  round out, and the car got 30 min of the 2.75 h it needed before leaving. Before
+  the first charging in a round the forecast works as before.
+- New attribute `round_started` on `sensor.*_needed_charging_time`.
+
 ## 2.4.0 – 2026-11-15
 
 - **New: charger status sensor (car plugged in).** Optional, under *Fine tuning*.

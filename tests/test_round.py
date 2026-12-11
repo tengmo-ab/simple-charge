@@ -186,3 +186,43 @@ def test_full_car_ends_the_round_until_plugged_in_again():
     rnd.advance(t + timedelta(minutes=3), False, connected=False)
     rnd.advance(t + timedelta(minutes=4), False, connected=True)
     assert rnd.remaining(timedelta(hours=2)) == timedelta(hours=2)
+
+
+def test_started_round_is_finished_on_known_prices():
+    # Seen live 10 Dec 2026: after the first quarters had charged, forecast quarters
+    # two days ahead pushed out the rest of the round, and the car got 30 min of 2.75 h.
+    prices = night_prices()
+    forecast = [PriceSlot(START + timedelta(days=2) + i * Q, START + timedelta(days=2) + (i + 1) * Q, 40, True) for i in range(8)]
+    rnd = ChargeRound()
+    charging = False
+    charged = 0
+    for m in range(12 * 60):
+        now = START + timedelta(minutes=m)
+        rnd.advance(now, charging, connected=True)
+        left = rnd.remaining(timedelta(hours=2))
+        started = rnd.charged > timedelta() and left > timedelta()
+        # The forecast arrives once charging has begun.
+        fc = forecast if rnd.charged > timedelta() else []
+        plan = make_plan(
+            PlanInput(
+                now=now,
+                prices=prices,
+                duration=left,
+                forecast=fc,
+                max_price=85,
+                currently_charging=charging,
+                round_started=started,
+            )
+        )
+        charging = plan.charge_now
+        charged += charging
+    assert charged == 120
+
+
+def test_forecast_still_counts_before_a_round_starts():
+    prices = night_prices()
+    forecast = [
+        PriceSlot(START + timedelta(hours=30) + i * Q, START + timedelta(hours=30) + (i + 1) * Q, 10, True) for i in range(8)
+    ]
+    plan = make_plan(PlanInput(now=START, prices=prices, duration=timedelta(hours=2), forecast=forecast, max_price=85))
+    assert plan.slots == [] and len(plan.waiting_for) == 8
