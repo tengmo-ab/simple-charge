@@ -1,7 +1,7 @@
 """UI setup for Simple Charge.
 
-Four short steps, the same in setup and in Options:
-prices -> charger -> charger details -> advanced (all optional).
+Short steps, the same in setup and in Options:
+prices -> charger -> charger details -> car -> second car -> advanced (all optional).
 """
 
 from __future__ import annotations
@@ -20,15 +20,24 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .const import (
+    CAR2_PREFIX,
+    CAR_PREFIXES,
     CONF_BATTERY_KWH,
     CONF_BLOCK_TOLERANCE,
+    CONF_CAR_BATTERY_KWH,
     CONF_CAR_DURATION_ENTITY,
+    CONF_CAR_IDENTITY_ENTITY,
+    CONF_CAR_LIMIT_ENTITY,
     CONF_CAR_LOCATION_ENTITY,
     CONF_CAR_MARGIN,
+    CONF_CAR_NAME,
     CONF_CAR_PLUG_ENTITY,
+    CONF_CAR_POWER_KW,
     CONF_CAR_REFRESH_BUTTON,
+    CONF_CAR_SOC_ENTITY,
     CONF_CAR_UPDATED_ENTITY,
     CONF_CHARGER_KW,
+    CONF_CHARGER_POWER_ENTITY,
     CONF_CONTROL_TYPE,
     CONF_DISCONNECTED_STATES,
     CONF_EFFICIENCY,
@@ -72,6 +81,7 @@ from .const import (
     DEFAULT_WAKE_MINUTES,
     DOMAIN,
     NAME,
+    car_key,
 )
 from .prices import slots_from_attributes
 
@@ -85,13 +95,20 @@ CHARGER_KEYS = (
     CONF_LIMITER_SWITCH,
 )
 OPTIONAL_PRICE_KEYS = (CONF_FORECAST_ENTITIES, CONF_REFERENCE_ENTITY)
+# Per car (option names for the first car; the second car uses car_key()).
 CAR_KEYS = (
+    CONF_CAR_NAME,
     CONF_CAR_DURATION_ENTITY,
+    CONF_CAR_SOC_ENTITY,
+    CONF_CAR_LIMIT_ENTITY,
+    CONF_CAR_BATTERY_KWH,
+    CONF_CAR_POWER_KW,
     CONF_CAR_LOCATION_ENTITY,
     CONF_CAR_PLUG_ENTITY,
     CONF_CAR_UPDATED_ENTITY,
     CONF_CAR_REFRESH_BUTTON,
 )
+SHARED_CAR_KEYS = (CONF_CHARGER_POWER_ENTITY, CONF_CAR_IDENTITY_ENTITY)
 OPTIONAL_ADVANCED_KEYS = (
     CONF_STATUS_ENTITY,
     CONF_SOC_ENTITY,
@@ -276,36 +293,72 @@ class _Steps:
             errors=errors,
         )
 
-    async def async_step_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            for key in CAR_KEYS:
-                if not user_input.get(key):
-                    self._data.pop(key, None)
-                    user_input.pop(key, None)
-            self._data.update(user_input)
-            return await self.async_step_advanced()
-
+    def _car_schema(self, prefix: str) -> dict[Any, Any]:
         data = self._data
-        schema = {
-            vol.Optional(CONF_CAR_DURATION_ENTITY, description=_suggest(data, CONF_CAR_DURATION_ENTITY)): _entity(
+
+        def k(key: str) -> str:
+            return car_key(prefix, key)
+
+        return {
+            vol.Optional(k(CONF_CAR_NAME), description=_suggest(data, k(CONF_CAR_NAME))): str,
+            vol.Optional(k(CONF_CAR_DURATION_ENTITY), description=_suggest(data, k(CONF_CAR_DURATION_ENTITY))): _entity(
                 ["sensor", "input_number", "number"]
             ),
-            vol.Required(CONF_CAR_MARGIN, default=data.get(CONF_CAR_MARGIN, DEFAULT_CAR_MARGIN)): _number(0, 100, 1, "%"),
-            vol.Optional(CONF_CAR_LOCATION_ENTITY, description=_suggest(data, CONF_CAR_LOCATION_ENTITY)): _entity(
+            vol.Optional(k(CONF_CAR_SOC_ENTITY), description=_suggest(data, k(CONF_CAR_SOC_ENTITY))): _entity(
+                ["sensor", "input_number", "number"]
+            ),
+            vol.Optional(k(CONF_CAR_LIMIT_ENTITY), description=_suggest(data, k(CONF_CAR_LIMIT_ENTITY))): _entity(
+                ["number", "sensor", "input_number"]
+            ),
+            vol.Optional(k(CONF_CAR_BATTERY_KWH), description=_suggest(data, k(CONF_CAR_BATTERY_KWH))): _number(
+                0, 300, 0.1, "kWh"
+            ),
+            vol.Optional(k(CONF_CAR_POWER_KW), description=_suggest(data, k(CONF_CAR_POWER_KW))): _number(0, 50, 0.1, "kW"),
+            vol.Required(k(CONF_CAR_MARGIN), default=data.get(k(CONF_CAR_MARGIN), DEFAULT_CAR_MARGIN)): _number(0, 100, 1, "%"),
+            vol.Optional(k(CONF_CAR_LOCATION_ENTITY), description=_suggest(data, k(CONF_CAR_LOCATION_ENTITY))): _entity(
                 ["device_tracker", "person", "binary_sensor"]
             ),
-            vol.Optional(CONF_CAR_PLUG_ENTITY, description=_suggest(data, CONF_CAR_PLUG_ENTITY)): _entity(
+            vol.Optional(k(CONF_CAR_PLUG_ENTITY), description=_suggest(data, k(CONF_CAR_PLUG_ENTITY))): _entity(
                 ["binary_sensor", "input_boolean"]
             ),
-            vol.Optional(CONF_CAR_UPDATED_ENTITY, description=_suggest(data, CONF_CAR_UPDATED_ENTITY)): _entity(
+            vol.Optional(k(CONF_CAR_UPDATED_ENTITY), description=_suggest(data, k(CONF_CAR_UPDATED_ENTITY))): _entity(
                 ["sensor", "input_datetime"]
             ),
-            vol.Optional(CONF_CAR_REFRESH_BUTTON, description=_suggest(data, CONF_CAR_REFRESH_BUTTON)): _entity(
+            vol.Optional(k(CONF_CAR_REFRESH_BUTTON), description=_suggest(data, k(CONF_CAR_REFRESH_BUTTON))): _entity(
                 ["button", "input_button", "script"]
             ),
         }
+
+    def _store_car(self, prefix: str, user_input: dict[str, Any], extra: tuple[str, ...] = ()) -> None:
+        for key in (*(car_key(prefix, key) for key in CAR_KEYS), *extra):
+            if user_input.get(key) in (None, "", 0):
+                self._data.pop(key, None)
+                user_input.pop(key, None)
+        self._data.update(user_input)
+
+    async def async_step_car(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._store_car(CAR_PREFIXES[0], user_input, SHARED_CAR_KEYS)
+            return await self.async_step_car2()
+
+        data = self._data
+        schema = self._car_schema(CAR_PREFIXES[0])
+        schema[vol.Optional(CONF_CHARGER_POWER_ENTITY, description=_suggest(data, CONF_CHARGER_POWER_ENTITY))] = _entity(
+            ["sensor"]
+        )
+        schema[vol.Optional(CONF_CAR_IDENTITY_ENTITY, description=_suggest(data, CONF_CAR_IDENTITY_ENTITY))] = _entity(
+            ["sensor", "input_select", "input_text", "select"]
+        )
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id="car", data_schema=vol.Schema(schema)
+        )
+
+    async def async_step_car2(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._store_car(CAR2_PREFIX, user_input)
+            return await self.async_step_advanced()
+        return self.async_show_form(  # type: ignore[attr-defined]
+            step_id="car2", data_schema=vol.Schema(self._car_schema(CAR2_PREFIX))
         )
 
     async def async_step_advanced(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

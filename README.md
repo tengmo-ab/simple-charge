@@ -91,7 +91,8 @@ Manual install: copy `custom_components/simple_charge` into your
 | Prices | One or more price sensors with today's/tomorrow's prices. Optional forecast sensors and an optional reference average sensor. |
 | Charger | How to start/stop charging: a **switch**, a **mode select** (one option charges, one stops), your own **start/stop scripts**, or **only plan** (use the *Charge now* sensor in your own automations). |
 | Charger entities | The switch/select/scripts, plus an optional *current limiter switch* that is turned off while charging. |
-| Car (optional) | The car's own charging time sensor and a margin, plus optional location, plug sensor, "last updated" timestamp and a button that fetches fresh car data. |
+| Car (optional) | The car's own charging time sensor (or battery level + charge limit + battery size), its usual charging power and a margin, plus optional location, plug sensor, "last updated" timestamp and a button that fetches fresh car data. Also the charger's power sensor and an optional "which car" sensor. |
+| Second car (optional) | The same fields for a second car on the same charger. |
 | Fine tuning | Hysteresis, forecast margin, max wait, prefer one block, charger status sensor (car plugged in), wake-up charge after plug-in, battery level + battery size + charger power, optional Garo schedule. |
 
 Everything can be changed later under **Configure**.
@@ -229,9 +230,48 @@ one in the charger. `sensor.<name>_needed_charging_time` shows the decision in
 older than the plug-in), *no* (it says it is not plugged in, after the plug-in:
 another car) or *away*.
 
+Cars that only report a charging time while charging (Tesla) can use the battery
+level instead: *battery level*, *charge limit* (empty = 100 %), *battery size* and
+*usual charging power* give the time, the margin covers the losses.
+
+| Field | Tesla Fleet example |
+| --- | --- |
+| Name | `Tesla` |
+| Car's battery level | `sensor.<car>_battery_level` |
+| Car's charge limit | `number.<car>_charge_limit` |
+| Battery size | 75 kWh (Model Y Long Range, usable) |
+| Usual charging power | 11 kW |
+| Car plugged in sensor | `binary_sensor.<car>_charge_cable` |
+| Car location | `device_tracker.<car>_location` |
+| Button that fetches fresh car data | `button.<car>_wake` |
+
+Without a *last updated* sensor the plug sensor's last change stands in for it,
+so a cached "not plugged in" never counts as newer than the plug-in.
+
+### Two cars
+
+Set up the second car in the *Second car* step. Which car is in the charger is
+decided in this order (attributes `car` and `car_reason` on
+`sensor.<name>_needed_charging_time`, plus `cars` with each car's view):
+
+1. **power** – the power the charger measured since the plug-in is within 1 kW of
+   one car's *usual charging power* (and clearly closer than to the other). Set
+   the *charger power sensor* in the *Car* step. A 1-minute wake-up charge is
+   enough to measure it, so the right car is known before the plan is made.
+   It overrides a cached "not plugged in", never "away".
+2. **identity** – the *which car* sensor (for example a camera that sees which car
+   is parked at the charger) has a state that contains one car's name.
+3. **car** – exactly one car says it is plugged in.
+4. **only** – only one car is not ruled out (away, or not plugged in after the
+   plug-in).
+
+When it is still unclear (`ambiguous`), or another car is plugged in, the fixed
+charging time applies. With every car at home, all refresh buttons are pressed
+after a plug-in.
+
 ## Roadmap
 
-- Several cars with their own charging time sensors.
+- Guest cars: a separate guest charging time for an unknown car.
 - Charging power from the charger itself to fine-tune the needed time.
 
 ## Development

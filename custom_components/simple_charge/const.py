@@ -45,6 +45,25 @@ CONF_CAR_PLUG_ENTITY: Final = "car_plug_entity"
 CONF_CAR_UPDATED_ENTITY: Final = "car_updated_entity"
 CONF_CAR_REFRESH_BUTTON: Final = "car_refresh_button"
 CONF_CAR_MARGIN: Final = "car_margin_pct"
+CONF_CAR_NAME: Final = "car_name"
+CONF_CAR_SOC_ENTITY: Final = "car_soc_entity"
+CONF_CAR_LIMIT_ENTITY: Final = "car_limit_entity"
+CONF_CAR_BATTERY_KWH: Final = "car_battery_kwh"
+CONF_CAR_POWER_KW: Final = "car_power_kw"
+# Settings of a second car use the same names with this prefix instead of "car_".
+CAR2_PREFIX: Final = "car2_"
+CAR_PREFIXES: Final = ("car_", CAR2_PREFIX)
+
+
+def car_key(prefix: str, key: str) -> str:
+    """The option name of ``key`` (a ``CONF_CAR_*`` name) for the car with ``prefix``."""
+    return prefix + key.removeprefix("car_")
+
+
+# Which car is in the charger: the charger's power meter and an optional "which
+# car" sensor (state = a car's name), shared by all cars.
+CONF_CHARGER_POWER_ENTITY: Final = "charger_power_entity"
+CONF_CAR_IDENTITY_ENTITY: Final = "car_identity_entity"
 
 CONF_GARO_SCHEDULE_ENTITY: Final = "garo_schedule_entity"
 CONF_GARO_CHARGE_LIMIT: Final = "garo_charge_limit"

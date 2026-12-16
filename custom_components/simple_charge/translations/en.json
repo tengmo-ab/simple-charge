@@ -46,22 +46,68 @@
       },
       "car": {
         "title": "Car (optional)",
-        "description": "Let the car say how long it needs. Pick the car's own charging time estimate (to its charge limit). It is used while this car is the one in the charger; with another car the fixed charging time applies. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
+        "description": "Let the car say how long it needs: its own charging time estimate, or its battery level and charge limit. It is used while this car is the one in the charger; with an unknown car the fixed charging time applies. With two cars (next step) the charger's power, a 'which car' sensor and the cars' plug sensors tell which one is plugged in. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
         "data": {
+          "car_name": "Name",
           "car_duration_entity": "Car's charging time sensor",
+          "car_soc_entity": "Car's battery level",
+          "car_limit_entity": "Car's charge limit",
+          "car_battery_kwh": "Battery size",
+          "car_power_kw": "Usual charging power on this charger",
           "car_margin_pct": "Margin on the car's time",
           "car_location_entity": "Car location",
           "car_plug_entity": "Car plugged in sensor",
           "car_updated_entity": "Car data last updated",
-          "car_refresh_button": "Button that fetches fresh car data"
+          "car_refresh_button": "Button that fetches fresh car data",
+          "charger_power_entity": "Charger power sensor",
+          "car_identity_entity": "Which car is at the charger"
         },
         "data_description": {
-          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Leave empty to not use a car.",
+          "car_name": "Shown in the plan, and matched against the 'which car' sensor.",
+          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Used first when it has a value.",
+          "car_soc_entity": "Used with charge limit, battery size and charging power when there is no charging time (for example a Tesla, which only reports it while charging).",
+          "car_limit_entity": "The car's charge limit in %. Empty = 100 %.",
+          "car_battery_kwh": "Usable battery capacity.",
+          "car_power_kw": "What the charger measures when this car charges, for example 9.2 or 11. Tells the cars apart and is used with the battery level.",
           "car_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
           "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
-          "car_updated_entity": "A timestamp of the car's last real report, used to tell fresh data from cached.",
-          "car_refresh_button": "Pressed once, 90 s after a car is plugged in (it wakes the car, so it is not pressed more often)."
+          "car_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
+          "charger_power_entity": "The charger's power meter. The power after a plug-in (the wake-up charge is enough) is matched to each car's usual power.",
+          "car_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
+        }
+      },
+      "car2": {
+        "title": "Second car (optional)",
+        "description": "A second car that uses the same charger. Leave empty with one car. Give both cars a name and their usual charging power so they can be told apart.",
+        "data": {
+          "car2_name": "Name",
+          "car2_duration_entity": "Car's charging time sensor",
+          "car2_soc_entity": "Car's battery level",
+          "car2_limit_entity": "Car's charge limit",
+          "car2_battery_kwh": "Battery size",
+          "car2_power_kw": "Usual charging power on this charger",
+          "car2_margin_pct": "Margin on the car's time",
+          "car2_location_entity": "Car location",
+          "car2_plug_entity": "Car plugged in sensor",
+          "car2_updated_entity": "Car data last updated",
+          "car2_refresh_button": "Button that fetches fresh car data",
+          "car2_identity_entity": "Which car is at the charger"
+        },
+        "data_description": {
+          "car2_name": "Shown in the plan, and matched against the 'which car' sensor.",
+          "car2_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Used first when it has a value.",
+          "car2_soc_entity": "Used with charge limit, battery size and charging power when there is no charging time (for example a Tesla, which only reports it while charging).",
+          "car2_limit_entity": "The car's charge limit in %. Empty = 100 %.",
+          "car2_battery_kwh": "Usable battery capacity.",
+          "car2_power_kw": "What the charger measures when this car charges, for example 9.2 or 11. Tells the cars apart and is used with the battery level.",
+          "car2_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
+          "car2_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
+          "car2_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
+          "car2_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car2_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
+          "car2_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
         }
       },
       "advanced": {
@@ -154,22 +200,68 @@
       },
       "car": {
         "title": "Car (optional)",
-        "description": "Let the car say how long it needs. Pick the car's own charging time estimate (to its charge limit). It is used while this car is the one in the charger; with another car the fixed charging time applies. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
+        "description": "Let the car say how long it needs: its own charging time estimate, or its battery level and charge limit. It is used while this car is the one in the charger; with an unknown car the fixed charging time applies. With two cars (next step) the charger's power, a 'which car' sensor and the cars' plug sensors tell which one is plugged in. Car clouds often send cached data, so 'not plugged in' only counts when the car reported it after the plug-in.",
         "data": {
+          "car_name": "Name",
           "car_duration_entity": "Car's charging time sensor",
+          "car_soc_entity": "Car's battery level",
+          "car_limit_entity": "Car's charge limit",
+          "car_battery_kwh": "Battery size",
+          "car_power_kw": "Usual charging power on this charger",
           "car_margin_pct": "Margin on the car's time",
           "car_location_entity": "Car location",
           "car_plug_entity": "Car plugged in sensor",
           "car_updated_entity": "Car data last updated",
-          "car_refresh_button": "Button that fetches fresh car data"
+          "car_refresh_button": "Button that fetches fresh car data",
+          "charger_power_entity": "Charger power sensor",
+          "car_identity_entity": "Which car is at the charger"
         },
         "data_description": {
-          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Leave empty to not use a car.",
+          "car_name": "Shown in the plan, and matched against the 'which car' sensor.",
+          "car_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Used first when it has a value.",
+          "car_soc_entity": "Used with charge limit, battery size and charging power when there is no charging time (for example a Tesla, which only reports it while charging).",
+          "car_limit_entity": "The car's charge limit in %. Empty = 100 %.",
+          "car_battery_kwh": "Usable battery capacity.",
+          "car_power_kw": "What the charger measures when this car charges, for example 9.2 or 11. Tells the cars apart and is used with the battery level.",
           "car_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
           "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
-          "car_updated_entity": "A timestamp of the car's last real report, used to tell fresh data from cached.",
-          "car_refresh_button": "Pressed once, 90 s after a car is plugged in (it wakes the car, so it is not pressed more often)."
+          "car_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
+          "charger_power_entity": "The charger's power meter. The power after a plug-in (the wake-up charge is enough) is matched to each car's usual power.",
+          "car_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
+        }
+      },
+      "car2": {
+        "title": "Second car (optional)",
+        "description": "A second car that uses the same charger. Leave empty with one car. Give both cars a name and their usual charging power so they can be told apart.",
+        "data": {
+          "car2_name": "Name",
+          "car2_duration_entity": "Car's charging time sensor",
+          "car2_soc_entity": "Car's battery level",
+          "car2_limit_entity": "Car's charge limit",
+          "car2_battery_kwh": "Battery size",
+          "car2_power_kw": "Usual charging power on this charger",
+          "car2_margin_pct": "Margin on the car's time",
+          "car2_location_entity": "Car location",
+          "car2_plug_entity": "Car plugged in sensor",
+          "car2_updated_entity": "Car data last updated",
+          "car2_refresh_button": "Button that fetches fresh car data",
+          "car2_identity_entity": "Which car is at the charger"
+        },
+        "data_description": {
+          "car2_name": "Shown in the plan, and matched against the 'which car' sensor.",
+          "car2_duration_entity": "For example 'estimated charging time at charging station' from Hyundai/Kia (minutes). Used first when it has a value.",
+          "car2_soc_entity": "Used with charge limit, battery size and charging power when there is no charging time (for example a Tesla, which only reports it while charging).",
+          "car2_limit_entity": "The car's charge limit in %. Empty = 100 %.",
+          "car2_battery_kwh": "Usable battery capacity.",
+          "car2_power_kw": "What the charger measures when this car charges, for example 9.2 or 11. Tells the cars apart and is used with the battery level.",
+          "car2_margin_pct": "The car often assumes a bit more power than the charger gives. 15 % is a good start for an 11 kW car on a 9 kW supply.",
+          "car2_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
+          "car2_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
+          "car2_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car2_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
+          "car2_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
         }
       },
       "advanced": {

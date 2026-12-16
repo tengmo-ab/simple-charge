@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.8.0 – 2026-12-16
+
+- **New: two cars.** A new optional step *Second car* with the same fields as
+  *Car*. Simple Charge picks the car in the charger by, in order: the power the
+  charger measured since the plug-in (each car's *usual charging power*), an
+  optional *which car* sensor (for example a camera), the cars' own plug sensors,
+  and last the only car that is not ruled out. When it is unclear the fixed
+  charging time applies.
+- **New: charging time from battery level.** Per car: *battery level*, *charge
+  limit*, *battery size* and *usual charging power*, for cars that only report a
+  charging time while charging (Tesla). The car's own charging time sensor is
+  still used first when it has a value.
+- New *Car* fields: *Name*, *Charger power sensor*, *Which car is at the charger*.
+- Without a *last updated* sensor the car's plug sensor's last change is used, so
+  cached data never counts as newer than the plug-in.
+- After a plug-in the refresh button of every car at home is pressed.
+- `sensor.<name>_needed_charging_time` has new attributes `car`, `car_reason`,
+  `cars` and `plug_power_kw`. With two cars and no clear answer `car_hours` and
+  `car_plugged_in` are empty.
+- Existing single-car setups keep working unchanged.
+
 ## 2.7.0 – 2026-12-11
 
 - **New: wake-up charge after plug-in** (*Fine tuning*, 0 = off). Charges for a

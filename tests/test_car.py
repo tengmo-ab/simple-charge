@@ -61,3 +61,60 @@ def test_stale_car_time_does_not_slide_the_plan():
         t += timedelta(minutes=1)
         rnd.advance(t, True, connected=True)
     assert remaining_from_car(timedelta(minutes=150), rnd.charged, reading_at) == timedelta()
+
+
+# -- several cars -------------------------------------------------------------
+
+from simple_charge.planner import CarCandidate, pick_car, soc_duration  # noqa: E402
+
+KONA = "Kona"
+TESLA = "Tesla"
+
+
+def _cars(kona: CarPlug, tesla: CarPlug) -> list[CarCandidate]:
+    return [CarCandidate(KONA, kona, 9.2), CarCandidate(TESLA, tesla, 11.0)]
+
+
+def test_soc_duration() -> None:
+    assert soc_duration(74, 80, 75, 11) == timedelta(hours=0.06 * 75 / 11)
+    assert soc_duration(85, 80, 75, 11) == timedelta()
+    assert soc_duration(50, 80, 0, 11) == timedelta()
+
+
+def test_pick_by_power_beats_everything() -> None:
+    cars = _cars(CarPlug.YES, CarPlug.ASSUMED)
+    assert pick_car(cars, measured_kw=10.9, identity=KONA) == (1, "power")
+    assert pick_car(cars, measured_kw=9.1) == (0, "power")
+
+
+def test_power_far_from_both_is_ignored() -> None:
+    cars = _cars(CarPlug.ASSUMED, CarPlug.YES)
+    assert pick_car(cars, measured_kw=3.7) == (1, "car")
+
+
+def test_power_never_picks_a_car_that_is_away() -> None:
+    cars = _cars(CarPlug.ASSUMED, CarPlug.AWAY)
+    assert pick_car(cars, measured_kw=11.0) == (0, "only")
+
+
+def test_power_beats_a_stale_not_plugged() -> None:
+    assert pick_car(_cars(CarPlug.ASSUMED, CarPlug.NO), measured_kw=11.0) == (1, "power")
+
+
+def test_pick_by_identity() -> None:
+    cars = _cars(CarPlug.ASSUMED, CarPlug.ASSUMED)
+    assert pick_car(cars, identity="Tesla") == (1, "identity")
+    assert pick_car(cars, identity="Ingen") == (None, "ambiguous")
+    assert pick_car(cars, identity="Gästbil") == (None, "ambiguous")
+
+
+def test_pick_by_plug_sensor_and_exclusion() -> None:
+    assert pick_car(_cars(CarPlug.ASSUMED, CarPlug.YES)) == (1, "car")
+    assert pick_car(_cars(CarPlug.NO, CarPlug.ASSUMED)) == (1, "only")
+    assert pick_car(_cars(CarPlug.NO, CarPlug.AWAY)) == (None, "none")
+    assert pick_car(_cars(CarPlug.YES, CarPlug.YES)) == (None, "ambiguous")
+
+
+def test_single_car_behaves_as_before() -> None:
+    assert pick_car([CarCandidate(KONA, CarPlug.ASSUMED)]) == (0, "only")
+    assert pick_car([CarCandidate(KONA, CarPlug.NO)]) == (None, "none")

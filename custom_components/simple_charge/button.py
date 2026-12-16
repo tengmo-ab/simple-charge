@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_CAR_DURATION_ENTITY, DOMAIN
+from .const import DOMAIN
 from .coordinator import SimpleChargeConfigEntry, SimpleChargeCoordinator
 from .entity import SimpleChargeEntity
 
@@ -18,7 +18,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    if coordinator.options.get(CONF_CAR_DURATION_ENTITY):
+    if coordinator._car_prefixes():  # noqa: SLF001
         async_add_entities([SyncFromCarButton(coordinator)])
 
 

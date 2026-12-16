@@ -393,3 +393,64 @@ def car_hours_with_margin(car_needed: timedelta, margin_pct: float, step: timede
     padded = car_needed * (1 + margin_pct / 100.0)
     steps = -(-padded // step)  # ceiling division of timedeltas
     return steps * step.total_seconds() / 3600
+
+
+def soc_duration(soc: float, limit: float, battery_kwh: float, power_kw: float) -> timedelta:
+    """Time from ``soc`` to ``limit`` (both %) at ``power_kw`` into a ``battery_kwh`` pack.
+
+    Losses are not counted here; the car's margin covers them.
+    """
+    if battery_kwh <= 0 or power_kw <= 0 or limit <= soc:
+        return timedelta()
+    return timedelta(hours=(limit - soc) / 100.0 * battery_kwh / power_kw)
+
+
+@dataclass
+class CarCandidate:
+    """One configured car, as seen right now."""
+
+    name: str
+    plug: CarPlug
+    power_kw: float | None = None
+
+
+# A measured charging power counts as this car's when it is this close to the car's
+# usual power and clearly closer than to any other car's.
+POWER_MATCH_KW = 1.0
+POWER_MATCH_GAP_KW = 0.5
+_NO_IDENTITY = {"", "none", "ingen", "unknown", "unavailable", "empty", "tom", "off"}
+
+
+def pick_car(
+    cars: list[CarCandidate],
+    measured_kw: float | None = None,
+    identity: str | None = None,
+) -> tuple[int | None, str]:
+    """Which configured car is in the charger: (index or None, reason).
+
+    In order: the power the charger measured since the plug-in (each car draws its
+    own typical power), a "which car" sensor (for example a camera), the cars' own
+    plug sensors, and last the only car that is not ruled out. A car that says it
+    is away is never picked. One that says it is not plugged in (with data newer
+    than the plug-in) is only picked when the measured power clearly says it is.
+    """
+    possible = [i for i, car in enumerate(cars) if car.plug not in (CarPlug.NO, CarPlug.AWAY)]
+    if measured_kw is not None and measured_kw > 0:
+        known = sorted((abs(cars[i].power_kw - measured_kw), i) for i in range(len(cars)) if cars[i].power_kw)
+        if known and known[0][0] <= POWER_MATCH_KW:
+            if len(known) == 1 or known[1][0] - known[0][0] >= POWER_MATCH_GAP_KW:
+                if cars[known[0][1]].plug != CarPlug.AWAY:
+                    return known[0][1], "power"
+    if not possible:
+        return None, "none"
+    if identity is not None and identity.strip().casefold() not in _NO_IDENTITY:
+        wanted = identity.strip().casefold()
+        named = [i for i in possible if cars[i].name and cars[i].name.strip().casefold() in wanted]
+        if len(named) == 1:
+            return named[0], "identity"
+    plugged = [i for i in possible if cars[i].plug == CarPlug.YES]
+    if len(plugged) == 1:
+        return plugged[0], "car"
+    if len(possible) == 1:
+        return possible[0], "only"
+    return None, "ambiguous"

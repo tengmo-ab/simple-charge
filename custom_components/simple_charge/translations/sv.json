@@ -46,22 +46,68 @@
       },
       "car": {
         "title": "Bil (valfritt)",
-        "description": "Låt bilen säga hur länge den behöver. Välj bilens egen beräknade laddtid (till dess laddgräns). Den används när just den här bilen sitter i laddboxen; med en annan bil gäller den fasta laddtiden. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
+        "description": "Låt bilen säga hur länge den behöver: dess egen beräknade laddtid, eller batterinivå och laddgräns. Den används när just den här bilen sitter i laddboxen; med en okänd bil gäller den fasta laddtiden. Med två bilar (nästa steg) avgör laddboxens effekt, en 'vilken bil'-sensor och bilarnas kontaktsensorer vilken som är inkopplad. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
         "data": {
+          "car_name": "Namn",
           "car_duration_entity": "Bilens laddtidssensor",
+          "car_soc_entity": "Bilens batterinivå",
+          "car_limit_entity": "Bilens laddgräns",
+          "car_battery_kwh": "Batteristorlek",
+          "car_power_kw": "Vanlig laddeffekt i den här laddboxen",
           "car_margin_pct": "Marginal på bilens tid",
           "car_location_entity": "Bilens plats",
           "car_plug_entity": "Bilens inkopplad-sensor",
           "car_updated_entity": "Bilens data senast uppdaterad",
-          "car_refresh_button": "Knapp som hämtar färsk bildata"
+          "car_refresh_button": "Knapp som hämtar färsk bildata",
+          "charger_power_entity": "Laddboxens effektsensor",
+          "car_identity_entity": "Vilken bil står vid laddboxen"
         },
         "data_description": {
-          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Lämna tomt för att inte använda en bil.",
+          "car_name": "Visas i planen och jämförs med 'vilken bil'-sensorn.",
+          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Används först när den har ett värde.",
+          "car_soc_entity": "Används med laddgräns, batteristorlek och laddeffekt när det inte finns någon laddtid (till exempel Tesla, som bara rapporterar den under laddning).",
+          "car_limit_entity": "Bilens laddgräns i %. Tomt = 100 %.",
+          "car_battery_kwh": "Användbar batterikapacitet.",
+          "car_power_kw": "Vad laddboxen mäter när den här bilen laddar, till exempel 9,2 eller 11. Skiljer bilarna åt och används med batterinivån.",
           "car_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
           "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
-          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport, för att skilja färsk data från cachad.",
-          "car_refresh_button": "Trycks en gång, 90 s efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare)."
+          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
+          "charger_power_entity": "Laddboxens effektmätare. Effekten efter en inkoppling (väckladdningen räcker) jämförs med varje bils vanliga effekt.",
+          "car_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
+        }
+      },
+      "car2": {
+        "title": "Andra bilen (valfritt)",
+        "description": "En andra bil som använder samma laddbox. Lämna tomt med en bil. Ge båda bilarna ett namn och deras vanliga laddeffekt så att de kan skiljas åt.",
+        "data": {
+          "car2_name": "Namn",
+          "car2_duration_entity": "Bilens laddtidssensor",
+          "car2_soc_entity": "Bilens batterinivå",
+          "car2_limit_entity": "Bilens laddgräns",
+          "car2_battery_kwh": "Batteristorlek",
+          "car2_power_kw": "Vanlig laddeffekt i den här laddboxen",
+          "car2_margin_pct": "Marginal på bilens tid",
+          "car2_location_entity": "Bilens plats",
+          "car2_plug_entity": "Bilens inkopplad-sensor",
+          "car2_updated_entity": "Bilens data senast uppdaterad",
+          "car2_refresh_button": "Knapp som hämtar färsk bildata",
+          "car2_identity_entity": "Vilken bil står vid laddboxen"
+        },
+        "data_description": {
+          "car2_name": "Visas i planen och jämförs med 'vilken bil'-sensorn.",
+          "car2_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Används först när den har ett värde.",
+          "car2_soc_entity": "Används med laddgräns, batteristorlek och laddeffekt när det inte finns någon laddtid (till exempel Tesla, som bara rapporterar den under laddning).",
+          "car2_limit_entity": "Bilens laddgräns i %. Tomt = 100 %.",
+          "car2_battery_kwh": "Användbar batterikapacitet.",
+          "car2_power_kw": "Vad laddboxen mäter när den här bilen laddar, till exempel 9,2 eller 11. Skiljer bilarna åt och används med batterinivån.",
+          "car2_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
+          "car2_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
+          "car2_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
+          "car2_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car2_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
+          "car2_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
         }
       },
       "advanced": {
@@ -154,22 +200,68 @@
       },
       "car": {
         "title": "Bil (valfritt)",
-        "description": "Låt bilen säga hur länge den behöver. Välj bilens egen beräknade laddtid (till dess laddgräns). Den används när just den här bilen sitter i laddboxen; med en annan bil gäller den fasta laddtiden. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
+        "description": "Låt bilen säga hur länge den behöver: dess egen beräknade laddtid, eller batterinivå och laddgräns. Den används när just den här bilen sitter i laddboxen; med en okänd bil gäller den fasta laddtiden. Med två bilar (nästa steg) avgör laddboxens effekt, en 'vilken bil'-sensor och bilarnas kontaktsensorer vilken som är inkopplad. Bilmolnen skickar ofta cachad data, så 'inte inkopplad' räknas bara när bilen rapporterade det efter inkopplingen.",
         "data": {
+          "car_name": "Namn",
           "car_duration_entity": "Bilens laddtidssensor",
+          "car_soc_entity": "Bilens batterinivå",
+          "car_limit_entity": "Bilens laddgräns",
+          "car_battery_kwh": "Batteristorlek",
+          "car_power_kw": "Vanlig laddeffekt i den här laddboxen",
           "car_margin_pct": "Marginal på bilens tid",
           "car_location_entity": "Bilens plats",
           "car_plug_entity": "Bilens inkopplad-sensor",
           "car_updated_entity": "Bilens data senast uppdaterad",
-          "car_refresh_button": "Knapp som hämtar färsk bildata"
+          "car_refresh_button": "Knapp som hämtar färsk bildata",
+          "charger_power_entity": "Laddboxens effektsensor",
+          "car_identity_entity": "Vilken bil står vid laddboxen"
         },
         "data_description": {
-          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Lämna tomt för att inte använda en bil.",
+          "car_name": "Visas i planen och jämförs med 'vilken bil'-sensorn.",
+          "car_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Används först när den har ett värde.",
+          "car_soc_entity": "Används med laddgräns, batteristorlek och laddeffekt när det inte finns någon laddtid (till exempel Tesla, som bara rapporterar den under laddning).",
+          "car_limit_entity": "Bilens laddgräns i %. Tomt = 100 %.",
+          "car_battery_kwh": "Användbar batterikapacitet.",
+          "car_power_kw": "Vad laddboxen mäter när den här bilen laddar, till exempel 9,2 eller 11. Skiljer bilarna åt och används med batterinivån.",
           "car_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
           "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
-          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport, för att skilja färsk data från cachad.",
-          "car_refresh_button": "Trycks en gång, 90 s efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare)."
+          "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
+          "charger_power_entity": "Laddboxens effektmätare. Effekten efter en inkoppling (väckladdningen räcker) jämförs med varje bils vanliga effekt.",
+          "car_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
+        }
+      },
+      "car2": {
+        "title": "Andra bilen (valfritt)",
+        "description": "En andra bil som använder samma laddbox. Lämna tomt med en bil. Ge båda bilarna ett namn och deras vanliga laddeffekt så att de kan skiljas åt.",
+        "data": {
+          "car2_name": "Namn",
+          "car2_duration_entity": "Bilens laddtidssensor",
+          "car2_soc_entity": "Bilens batterinivå",
+          "car2_limit_entity": "Bilens laddgräns",
+          "car2_battery_kwh": "Batteristorlek",
+          "car2_power_kw": "Vanlig laddeffekt i den här laddboxen",
+          "car2_margin_pct": "Marginal på bilens tid",
+          "car2_location_entity": "Bilens plats",
+          "car2_plug_entity": "Bilens inkopplad-sensor",
+          "car2_updated_entity": "Bilens data senast uppdaterad",
+          "car2_refresh_button": "Knapp som hämtar färsk bildata",
+          "car2_identity_entity": "Vilken bil står vid laddboxen"
+        },
+        "data_description": {
+          "car2_name": "Visas i planen och jämförs med 'vilken bil'-sensorn.",
+          "car2_duration_entity": "Till exempel 'beräknad laddningstid vid laddstation' från Hyundai/Kia (minuter). Används först när den har ett värde.",
+          "car2_soc_entity": "Används med laddgräns, batteristorlek och laddeffekt när det inte finns någon laddtid (till exempel Tesla, som bara rapporterar den under laddning).",
+          "car2_limit_entity": "Bilens laddgräns i %. Tomt = 100 %.",
+          "car2_battery_kwh": "Användbar batterikapacitet.",
+          "car2_power_kw": "Vad laddboxen mäter när den här bilen laddar, till exempel 9,2 eller 11. Skiljer bilarna åt och används med batterinivån.",
+          "car2_margin_pct": "Bilen räknar ofta med lite mer effekt än laddboxen ger. 15 % är en bra start för en 11 kW-bil på 9 kW.",
+          "car2_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
+          "car2_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
+          "car2_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car2_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
+          "car2_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
         }
       },
       "advanced": {

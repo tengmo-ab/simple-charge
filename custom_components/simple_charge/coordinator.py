@@ -21,15 +21,23 @@ from homeassistant.util import dt as dt_util
 
 from .charger import ChargerController
 from .const import (
+    CAR_PREFIXES,
     CONF_BATTERY_KWH,
     CONF_BLOCK_TOLERANCE,
+    CONF_CAR_BATTERY_KWH,
     CONF_CAR_DURATION_ENTITY,
+    CONF_CAR_IDENTITY_ENTITY,
+    CONF_CAR_LIMIT_ENTITY,
     CONF_CAR_LOCATION_ENTITY,
     CONF_CAR_MARGIN,
+    CONF_CAR_NAME,
     CONF_CAR_PLUG_ENTITY,
+    CONF_CAR_POWER_KW,
     CONF_CAR_REFRESH_BUTTON,
+    CONF_CAR_SOC_ENTITY,
     CONF_CAR_UPDATED_ENTITY,
     CONF_CHARGER_KW,
+    CONF_CHARGER_POWER_ENTITY,
     CONF_DISCONNECTED_STATES,
     CONF_EFFICIENCY,
     CONF_FINISHED_STATES,
@@ -78,9 +86,11 @@ from .const import (
     SET_WINDOW_START,
     SOURCE_CAR,
     STORAGE_VERSION,
+    car_key,
 )
 from .garo_schedule import GaroScheduleSync
 from .planner import (
+    CarCandidate,
     CarPlug,
     ChargeRound,
     Plan,
@@ -92,7 +102,9 @@ from .planner import (
     make_plan,
     merge_ranges,
     needed_duration_from_soc,
+    pick_car,
     remaining_from_car,
+    soc_duration,
 )
 from .prices import average, merge_slots, parse_list, slots_from_attributes
 
@@ -106,6 +118,9 @@ MIN_SESSION_FOR_LAST_CHARGE = timedelta(minutes=14)
 # car for fresh data, so the car has noticed the cable and reported to its cloud.
 CAR_REFRESH_DELAY = timedelta(seconds=90)
 CAR_REFRESH_AFTER_WAKE = timedelta(seconds=60)
+# A charger power above this counts as a car drawing its usual power.
+MIN_SIGNATURE_KW = 1.0
+POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 DURATION_UNITS = {"s": 1 / 60, "min": 1.0, "h": 60.0, "d": 1440.0}
 
 type SimpleChargeConfigEntry = ConfigEntry[SimpleChargeCoordinator]
@@ -156,8 +171,15 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         self.car_needed: timedelta | None = None
         self.car_plug: CarPlug | None = None
         self.duration_from_car = False
-        self._car_reading: tuple[Any, ...] | None = None
-        self._charged_at_car_reading = timedelta()
+        self._active_prefix: str = CAR_PREFIXES[0]
+        # Which configured car is in the charger (its name), and why we think so.
+        self.active_car: str | None = None
+        self.car_reason: str | None = None
+        self.cars: list[dict[str, Any]] = []
+        # The power the charger measured since the last plug-in, a hint of which car it is.
+        self.plug_power_kw: float | None = None
+        self._car_readings: dict[str, tuple[Any, ...]] = {}
+        self._charged_at_readings: dict[str, timedelta] = {}
         self.plugged_at: datetime | None = None
         # A short charge right after a plug-in, so the car wakes up, reports to its
         # cloud and works out its charging time. Never booked into the round.
@@ -205,9 +227,16 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         car = stored.get("car") or {}
         if car.get("plugged_at"):
             self.plugged_at = dt_util.parse_datetime(car["plugged_at"])
-        if car.get("reading") is not None:
-            self._car_reading = tuple(car["reading"])
-        self._charged_at_car_reading = timedelta(seconds=float(car.get("charged_at_reading_s") or 0))
+        if car.get("plug_power_kw") is not None:
+            self.plug_power_kw = float(car["plug_power_kw"])
+        readings = car.get("readings") or {}
+        if not readings and car.get("reading") is not None:
+            # Stored by 2.7 and older, with one car.
+            readings = {"car_": {"reading": car["reading"], "charged_at_reading_s": car.get("charged_at_reading_s")}}
+        for prefix, saved in readings.items():
+            if saved.get("reading") is not None:
+                self._car_readings[prefix] = tuple(saved["reading"])
+            self._charged_at_readings[prefix] = timedelta(seconds=float(saved.get("charged_at_reading_s") or 0))
 
     @callback
     def _data_to_store(self) -> dict[str, Any]:
@@ -225,8 +254,14 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             },
             "car": {
                 "plugged_at": self.plugged_at.isoformat() if self.plugged_at else None,
-                "reading": list(self._car_reading) if self._car_reading is not None else None,
-                "charged_at_reading_s": round(self._charged_at_car_reading.total_seconds(), 1),
+                "plug_power_kw": self.plug_power_kw,
+                "readings": {
+                    prefix: {
+                        "reading": list(reading),
+                        "charged_at_reading_s": round(self._charged_at_readings.get(prefix, timedelta()).total_seconds(), 1),
+                    }
+                    for prefix, reading in self._car_readings.items()
+                },
             },
         }
 
@@ -239,16 +274,19 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             *self.options.get(CONF_PRICE_ENTITIES, []),
             *self.options.get(CONF_FORECAST_ENTITIES, []),
         ]
-        for key in (
-            CONF_REFERENCE_ENTITY,
-            CONF_SOC_ENTITY,
-            CONF_STATUS_ENTITY,
-            CONF_CAR_DURATION_ENTITY,
-            CONF_CAR_LOCATION_ENTITY,
-            CONF_CAR_PLUG_ENTITY,
-        ):
+        for key in (CONF_REFERENCE_ENTITY, CONF_SOC_ENTITY, CONF_STATUS_ENTITY, CONF_CAR_IDENTITY_ENTITY):
             if self.options.get(key):
                 watched.append(self.options[key])
+        for prefix in self._car_prefixes():
+            for key in (
+                CONF_CAR_DURATION_ENTITY,
+                CONF_CAR_SOC_ENTITY,
+                CONF_CAR_LIMIT_ENTITY,
+                CONF_CAR_LOCATION_ENTITY,
+                CONF_CAR_PLUG_ENTITY,
+            ):
+                if self._car_opt(prefix, key):
+                    watched.append(self._car_opt(prefix, key))
         if watched:
             self._unsubs.append(async_track_state_change_event(self.hass, watched, self._on_input_change))
         # Recalculate right at every quarter so slot changes are on time.
@@ -287,11 +325,19 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         await self.async_refresh()
 
     async def async_sync_duration_from_car(self) -> bool:
-        """Copy the car's charging time (with margin) into the fixed charging time."""
-        car_needed = self._car_duration()
-        if car_needed is None:
+        """Copy the car's charging time (with margin) into the fixed charging time.
+
+        The car in the charger, else the first car with a charging time.
+        """
+        prefixes = self._car_prefixes()
+        active = [p for p in prefixes if self._car_name(p) == self.active_car]
+        for prefix in active + prefixes:
+            car_needed = self._car_duration(prefix)
+            if car_needed is not None:
+                break
+        else:
             return False
-        margin = float(self.options.get(CONF_CAR_MARGIN, DEFAULT_CAR_MARGIN))
+        margin = float(self._car_opt(prefix, CONF_CAR_MARGIN) or DEFAULT_CAR_MARGIN)
         await self.async_set_setting(SET_DURATION_HOURS, car_hours_with_margin(car_needed, margin))
         return True
 
@@ -404,46 +450,106 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         recent = [v for k, v in sorted(self.daily_averages.items()) if k <= today][-days:]
         self.reference_price = sum(recent) / len(recent) if recent else average(self.prices)
 
-    def _car_duration(self) -> timedelta | None:
-        """The car's own estimate of the time to its charge limit, without margin."""
-        entity_id = self.options.get(CONF_CAR_DURATION_ENTITY)
+    def _car_opt(self, prefix: str, key: str) -> Any:
+        return self.options.get(car_key(prefix, key))
+
+    def _car_prefixes(self) -> list[str]:
+        """The cars that are set up: with a charging time sensor, or a battery level and pack size."""
+        return [
+            prefix
+            for prefix in CAR_PREFIXES
+            if self._car_opt(prefix, CONF_CAR_DURATION_ENTITY)
+            or (self._car_opt(prefix, CONF_CAR_SOC_ENTITY) and self._car_opt(prefix, CONF_CAR_BATTERY_KWH))
+        ]
+
+    def _car_name(self, prefix: str) -> str:
+        name = self._car_opt(prefix, CONF_CAR_NAME)
+        return str(name) if name else ("Car 1" if prefix == CAR_PREFIXES[0] else "Car 2")
+
+    def _car_power(self, prefix: str) -> float | None:
+        value = self._car_opt(prefix, CONF_CAR_POWER_KW)
+        return float(value) if value else None
+
+    def _car_duration(self, prefix: str) -> timedelta | None:
+        """The car's time to its charge limit, without margin.
+
+        Its own estimate when it has one, else from battery level, limit, pack size and power.
+        """
+        entity_id = self._car_opt(prefix, CONF_CAR_DURATION_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is not None:
+            try:
+                value = float(state.state)
+            except (TypeError, ValueError):
+                parsed = dt_util.parse_duration(str(state.state))
+                if parsed is not None and parsed >= timedelta():
+                    return parsed
+            else:
+                unit = state.attributes.get("unit_of_measurement") or "min"
+                if value >= 0 and unit in DURATION_UNITS:
+                    return timedelta(minutes=value * DURATION_UNITS[unit])
+        soc = self._state_float(self._car_opt(prefix, CONF_CAR_SOC_ENTITY))
+        battery = float(self._car_opt(prefix, CONF_CAR_BATTERY_KWH) or 0)
+        power = self._car_power(prefix)
+        if soc is None or battery <= 0 or not power:
+            return None
+        limit = self._state_float(self._car_opt(prefix, CONF_CAR_LIMIT_ENTITY))
+        return soc_duration(soc, limit if limit is not None else 100.0, battery, power)
+
+    def _car_home(self, prefix: str) -> bool | None:
+        entity_id = self._car_opt(prefix, CONF_CAR_LOCATION_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return None
+        return state.state in ("home", "on")
+
+    def _car_plug_on(self, prefix: str) -> bool | None:
+        entity_id = self._car_opt(prefix, CONF_CAR_PLUG_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state not in ("on", "off"):
+            return None
+        return state.state == "on"
+
+    def _car_updated(self, prefix: str) -> datetime | None:
+        """When the car last really reported.
+
+        Without a timestamp sensor: when its plug sensor last changed (a cached
+        report does not change it, so a stale "off" never looks newer than a plug-in).
+        """
+        entity_id = self._car_opt(prefix, CONF_CAR_UPDATED_ENTITY)
+        if entity_id:
+            state = self.hass.states.get(entity_id)
+            return dt_util.parse_datetime(state.state) if state is not None else None
+        plug = self._car_opt(prefix, CONF_CAR_PLUG_ENTITY)
+        state = self.hass.states.get(plug) if plug else None
+        return state.last_changed if state is not None else None
+
+    def _charger_power_kw(self) -> float | None:
+        entity_id = self.options.get(CONF_CHARGER_POWER_ENTITY)
         state = self.hass.states.get(entity_id) if entity_id else None
         if state is None:
             return None
         try:
             value = float(state.state)
         except (TypeError, ValueError):
-            parsed = dt_util.parse_duration(str(state.state))
-            return parsed if parsed is not None and parsed >= timedelta() else None
-        unit = state.attributes.get("unit_of_measurement") or "min"
-        if value < 0 or unit not in DURATION_UNITS:
             return None
-        return timedelta(minutes=value * DURATION_UNITS[unit])
+        return value * POWER_UNITS.get(state.attributes.get("unit_of_measurement") or "W", 0.001)
 
-    def _car_home(self) -> bool | None:
-        entity_id = self.options.get(CONF_CAR_LOCATION_ENTITY)
-        state = self.hass.states.get(entity_id) if entity_id else None
-        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
-            return None
-        return state.state in ("home", "on")
-
-    def _car_plug_on(self) -> bool | None:
-        entity_id = self.options.get(CONF_CAR_PLUG_ENTITY)
-        state = self.hass.states.get(entity_id) if entity_id else None
-        if state is None or state.state not in ("on", "off"):
-            return None
-        return state.state == "on"
-
-    def _car_updated(self) -> datetime | None:
-        entity_id = self.options.get(CONF_CAR_UPDATED_ENTITY)
-        state = self.hass.states.get(entity_id) if entity_id else None
-        return dt_util.parse_datetime(state.state) if state is not None else None
+    def _track_power(self) -> None:
+        """Remember the power the car draws, a fingerprint of which car it is."""
+        if not self.connected:
+            return
+        power = self._charger_power_kw()
+        if power is not None and power >= MIN_SIGNATURE_KW and power != self.plug_power_kw:
+            self.plug_power_kw = round(power, 2)
+            self._save()
 
     def _track_plug_in(self, now: datetime) -> None:
         """Remember when a car was plugged in, and ask the car for fresh data then."""
         if not (self.connected and self.round.connected is False):
             return
         self.plugged_at = now
+        self.plug_power_kw = None
         self._save()
         wake = timedelta(minutes=float(self.options.get(CONF_WAKE_MINUTES, DEFAULT_WAKE_MINUTES)))
         if wake > timedelta():
@@ -454,44 +560,89 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                 self.hass.async_create_task(self.async_refresh())
 
             self._unsubs.append(async_call_later(self.hass, wake + timedelta(seconds=1), _wake_over))
-        button = self.options.get(CONF_CAR_REFRESH_BUTTON)
-        if button:
+        # Ask every car that is at home: any of them may be the one plugged in.
+        buttons = [
+            self._car_opt(prefix, CONF_CAR_REFRESH_BUTTON)
+            for prefix in self._car_prefixes()
+            if self._car_opt(prefix, CONF_CAR_REFRESH_BUTTON) and self._car_home(prefix) is not False
+        ]
+        if buttons:
 
             @callback
             def _refresh(_now: datetime) -> None:
-                domain = button.split(".", 1)[0]
-                service = "turn_on" if domain == "script" else "press"
-                self.hass.async_create_task(self.hass.services.async_call(domain, service, {"entity_id": button}, blocking=False))
+                for button in buttons:
+                    domain = button.split(".", 1)[0]
+                    service = "turn_on" if domain == "script" else "press"
+                    self.hass.async_create_task(
+                        self.hass.services.async_call(domain, service, {"entity_id": button}, blocking=False)
+                    )
 
             delay = wake + CAR_REFRESH_AFTER_WAKE if wake > timedelta() else CAR_REFRESH_DELAY
             self._unsubs.append(async_call_later(self.hass, delay, _refresh))
 
     def _update_car(self) -> None:
-        """Use the car's own charging time when it is the car in the charger."""
-        car_raw = self._car_duration()
-        margin = float(self.options.get(CONF_CAR_MARGIN, DEFAULT_CAR_MARGIN))
-        self.car_needed = car_raw * (1 + margin / 100.0) if car_raw is not None else None
+        """Use the charging time of the car that is in the charger."""
+        self.car_needed = None
         self.car_plug = None
         self.duration_from_car = False
-        if self.car_needed is None or self.duration_from_soc:
+        self.active_car = None
+        self.car_reason = None
+        self.cars = []
+        prefixes = self._car_prefixes()
+        if not prefixes or self.duration_from_soc:
             return
+        candidates: list[CarCandidate] = []
+        needed: list[timedelta | None] = []
+        for prefix in prefixes:
+            raw = self._car_duration(prefix)
+            margin = float(self._car_opt(prefix, CONF_CAR_MARGIN) or DEFAULT_CAR_MARGIN)
+            needed.append(raw * (1 + margin / 100.0) if raw is not None else None)
+            if self.connected is False:
+                plug = CarPlug.NO
+            else:
+                plug = car_plug_state(
+                    self._car_home(prefix), self._car_plug_on(prefix), self._car_updated(prefix), self.plugged_at
+                )
+            candidates.append(CarCandidate(self._car_name(prefix), plug, self._car_power(prefix)))
+            self._track_reading(prefix, raw)
+        identity_id = self.options.get(CONF_CAR_IDENTITY_ENTITY)
+        identity = self.hass.states.get(identity_id) if identity_id else None
         if self.connected is False:
-            self.car_plug = CarPlug.NO
+            index, self.car_reason = None, "none"
         else:
-            self.car_plug = car_plug_state(self._car_home(), self._car_plug_on(), self._car_updated(), self.plugged_at)
-        self.duration_from_car = self.settings.get(SET_DURATION_SOURCE) == SOURCE_CAR and self.car_plug in (
-            CarPlug.YES,
-            CarPlug.ASSUMED,
-        )
-        # A new reading from the car replaces what was booked before it.
-        reading = (car_raw.total_seconds(), str(self._car_updated()))
-        if reading != self._car_reading:
-            self._car_reading = reading
-            self._charged_at_car_reading = self.round.charged
+            index, self.car_reason = pick_car(candidates, self.plug_power_kw, identity.state if identity is not None else None)
+        self.cars = [
+            {
+                "name": car.name,
+                "plugged_in": str(car.plug),
+                "hours": round(n.total_seconds() / 3600, 3) if n is not None else None,
+            }
+            for car, n in zip(candidates, needed, strict=True)
+        ]
+        if index is None:
+            # No car, or not sure which: the fixed time applies. With one car its view is still shown.
+            if len(candidates) == 1:
+                self.car_needed = needed[0]
+                self.car_plug = candidates[0].plug
+            return
+        self.active_car = candidates[index].name
+        self.car_needed = needed[index]
+        self.car_plug = candidates[index].plug
+        self._active_prefix = prefixes[index]
+        self.duration_from_car = self.car_needed is not None and self.settings.get(SET_DURATION_SOURCE) == SOURCE_CAR
+
+    def _track_reading(self, prefix: str, raw: timedelta | None) -> None:
+        """A new reading from a car replaces what was booked before it."""
+        if raw is None:
+            return
+        reading = (raw.total_seconds(), str(self._car_updated(prefix)))
+        if reading != self._car_readings.get(prefix):
+            self._car_readings[prefix] = reading
+            self._charged_at_readings[prefix] = self.round.charged
             self._save()
-        elif self.round.charged < self._charged_at_car_reading:
+        elif self.round.charged < self._charged_at_readings.get(prefix, timedelta()):
             # The round was reset (plug-in or long pause) after the reading.
-            self._charged_at_car_reading = timedelta()
+            self._charged_at_readings[prefix] = timedelta()
 
     def _update_duration(self) -> None:
         manual = timedelta(hours=float(self.settings.get(SET_DURATION_HOURS) or 0))
@@ -540,6 +691,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         # The wake-up charge is not charging the round asked for.
         charged_for_round = bool(self._last_charge_now) and not self._last_was_wake
         self.round.advance(now, charged_for_round, self.connected, finished)
+        self._track_power()
         self._update_car()
         if self.duration_from_soc:
             self.remaining = self.duration
@@ -548,7 +700,11 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             self.remaining = (
                 timedelta()
                 if self.round.finished
-                else remaining_from_car(self.car_needed, self.round.charged, self._charged_at_car_reading)
+                else remaining_from_car(
+                    self.car_needed,
+                    self.round.charged,
+                    self._charged_at_readings.get(self._active_prefix, timedelta()),
+                )
             )
         else:
             self.remaining = self.round.remaining(self.duration)
