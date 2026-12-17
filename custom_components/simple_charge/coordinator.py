@@ -103,6 +103,7 @@ from .planner import (
     merge_ranges,
     needed_duration_from_soc,
     pick_car,
+    pick_sync_car,
     remaining_from_car,
     soc_duration,
 )
@@ -327,15 +328,18 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
     async def async_sync_duration_from_car(self) -> bool:
         """Copy the car's charging time (with margin) into the fixed charging time.
 
-        The car in the charger, else the first car with a charging time.
+        The car in the charger; without one, the only car at home with a time.
+        Never another car's time when the car in the charger has none yet.
         """
         prefixes = self._car_prefixes()
-        active = [p for p in prefixes if self._car_name(p) == self.active_car]
-        for prefix in active + prefixes:
-            car_needed = self._car_duration(prefix)
-            if car_needed is not None:
-                break
-        else:
+        durations = {p: self._car_duration(p) for p in prefixes}
+        name = pick_sync_car(
+            self.active_car,
+            [(self._car_name(p), self._car_home(p), durations[p] is not None) for p in prefixes],
+        )
+        prefix = next((p for p in prefixes if self._car_name(p) == name), None)
+        car_needed = durations.get(prefix) if prefix else None
+        if car_needed is None:
             return False
         margin = float(self._car_opt(prefix, CONF_CAR_MARGIN) or DEFAULT_CAR_MARGIN)
         await self.async_set_setting(SET_DURATION_HOURS, car_hours_with_margin(car_needed, margin))

@@ -8,6 +8,7 @@ from simple_charge.planner import (
     ChargeRound,
     car_hours_with_margin,
     car_plug_state,
+    pick_sync_car,
     remaining_from_car,
 )
 
@@ -118,3 +119,18 @@ def test_pick_by_plug_sensor_and_exclusion() -> None:
 def test_single_car_behaves_as_before() -> None:
     assert pick_car([CarCandidate(KONA, CarPlug.ASSUMED)]) == (0, "only")
     assert pick_car([CarCandidate(KONA, CarPlug.NO)]) == (None, "none")
+
+
+def test_sync_uses_only_the_car_in_the_charger():
+    # Seen live 16 Dec 2026: the Tesla was in the charger but asleep (no battery
+    # level yet), and the button copied the Kona's time while the Kona was at work.
+    cars = [("Kona", False, True), ("Tesla", True, False)]
+    assert pick_sync_car("Tesla", cars) is None
+    assert pick_sync_car("Tesla", [("Kona", False, True), ("Tesla", True, True)]) == "Tesla"
+
+
+def test_sync_without_identified_car_needs_exactly_one_candidate():
+    assert pick_sync_car(None, [("Kona", False, True), ("Tesla", True, True)]) == "Tesla"
+    assert pick_sync_car(None, [("Kona", True, True), ("Tesla", True, True)]) is None
+    assert pick_sync_car(None, [("Kona", None, True)]) == "Kona"
+    assert pick_sync_car(None, [("Kona", False, True)]) is None

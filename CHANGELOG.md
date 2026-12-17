@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.1 – 2026-12-17
+
+- **Fix:** *Copy charging time from the car* used another car's time when the car
+  in the charger had none yet. Seen live: the Tesla was plugged in but asleep, and
+  the button copied the Kona's time while the Kona was at work. It now uses only
+  the car in the charger, or, when none is identified, the only car at home with a
+  time; otherwise it reports that no time is available.
+- The button is not needed with *Charging time from* set to the car: the car's
+  time is used automatically as soon as the car reports.
+
 ## 2.8.0 – 2026-12-16
 
 - **New: two cars.** A new optional step *Second car* with the same fields as

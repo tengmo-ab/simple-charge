@@ -472,7 +472,7 @@
       "message": "No loaded Simple Charge entry found."
     },
     "no_car_time": {
-      "message": "The car's charging time is not available right now."
+      "message": "No charging time from the car in the charger yet. With 'Charging time from' set to the car it is used automatically as soon as the car reports."
     }
   }
 }

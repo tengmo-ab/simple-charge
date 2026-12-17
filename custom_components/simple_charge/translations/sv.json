@@ -472,7 +472,7 @@
       "message": "Ingen laddad Simple Charge-post hittades."
     },
     "no_car_time": {
-      "message": "Bilens laddtid finns inte just nu."
+      "message": "Bilen i laddboxen har ingen laddtid ännu. Med 'Laddtid från' = bilen används den automatiskt så fort bilen rapporterar."
     }
   }
 }

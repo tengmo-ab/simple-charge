@@ -454,3 +454,16 @@ def pick_car(
     if len(possible) == 1:
         return possible[0], "only"
     return None, "ambiguous"
+
+
+def pick_sync_car(active: str | None, cars: list[tuple[str, bool | None, bool]]) -> str | None:
+    """Which car's charging time the "copy from the car" button may use.
+
+    ``cars`` holds (name, at home, has a charging time). The car in the charger
+    when one is identified, and only if it has a time; otherwise the only car at
+    home with a time. Never a car that is away, and never a guess between two.
+    """
+    if active is not None:
+        return active if any(name == active and has_time for name, _home, has_time in cars) else None
+    at_home = [name for name, home, has_time in cars if home is not False and has_time]
+    return at_home[0] if len(at_home) == 1 else None
