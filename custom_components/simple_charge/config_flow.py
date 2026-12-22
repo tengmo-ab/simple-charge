@@ -24,6 +24,7 @@ from .const import (
     CAR_PREFIXES,
     CONF_BATTERY_KWH,
     CONF_BLOCK_TOLERANCE,
+    CONF_CAR_AWAKE_ENTITY,
     CONF_CAR_BATTERY_KWH,
     CONF_CAR_DURATION_ENTITY,
     CONF_CAR_IDENTITY_ENTITY,
@@ -106,6 +107,7 @@ CAR_KEYS = (
     CONF_CAR_LOCATION_ENTITY,
     CONF_CAR_PLUG_ENTITY,
     CONF_CAR_UPDATED_ENTITY,
+    CONF_CAR_AWAKE_ENTITY,
     CONF_CAR_REFRESH_BUTTON,
 )
 SHARED_CAR_KEYS = (CONF_CHARGER_POWER_ENTITY, CONF_CAR_IDENTITY_ENTITY)
@@ -323,6 +325,9 @@ class _Steps:
             ),
             vol.Optional(k(CONF_CAR_UPDATED_ENTITY), description=_suggest(data, k(CONF_CAR_UPDATED_ENTITY))): _entity(
                 ["sensor", "input_datetime"]
+            ),
+            vol.Optional(k(CONF_CAR_AWAKE_ENTITY), description=_suggest(data, k(CONF_CAR_AWAKE_ENTITY))): _entity(
+                ["binary_sensor", "input_boolean"]
             ),
             vol.Optional(k(CONF_CAR_REFRESH_BUTTON), description=_suggest(data, k(CONF_CAR_REFRESH_BUTTON))): _entity(
                 ["button", "input_button", "script"]

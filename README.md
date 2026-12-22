@@ -246,7 +246,9 @@ level instead: *battery level*, *charge limit* (empty = 100 %), *battery size* a
 | Button that fetches fresh car data | `button.<car>_wake` |
 
 Without a *last updated* sensor the plug sensor's last change stands in for it,
-so a cached "not plugged in" never counts as newer than the plug-in.
+so a cached "not plugged in" never counts as newer than the plug-in. Give such a car a
+*car awake (online)* sensor (Tesla: Status): seen awake after the plug-in, its plug report counts as
+current.
 
 ### Two cars
 

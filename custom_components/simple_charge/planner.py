@@ -494,3 +494,14 @@ def keep_session_car(
     if picked[0] == previous[0] or new_rank >= PICK_RANK.get(previous[1], 0):
         return picked
     return previous
+
+
+def report_time(plug_changed: datetime | None, awake_seen: datetime | None) -> datetime | None:
+    """When the car's plug report was last known to be current.
+
+    Without a timestamp sensor: when the plug sensor last changed, or – later – when
+    the car was seen awake (online), because an awake car reports its plug as it is.
+    """
+    if awake_seen is not None and (plug_changed is None or awake_seen > plug_changed):
+        return awake_seen
+    return plug_changed

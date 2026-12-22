@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.3 – 2026-12-22
+
+- **New per car: "Car awake (online)" sensor** (optional, for cars without a "last updated"
+  sensor – Tesla: the Status sensor). When the car is seen awake after the plug-in, its plug report
+  counts as current, so an awake car that says "not plugged in" is ruled out. 21 Dec: the Tesla woke
+  at 21:19 after the plug-in and said "not plugged in", but that sensor had last changed days earlier,
+  so the report counted as old and the Tesla stayed a candidate.
+
 ## 2.8.2 – 2026-12-22
 
 - **Fix: the wrong car could be picked mid-charge.** Seen live: the Kona was plugged

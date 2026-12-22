@@ -165,3 +165,14 @@ def test_pick_does_not_flip_to_weaker_evidence_during_a_plug_in():
     assert keep_session_car(("Tesla", "identity"), ("Kona", "car_reported"), {"Kona", "Tesla"}) == ("Kona", "car_reported")
     assert keep_session_car(("Tesla", "power"), ("Kona", "only"), {"Kona"}) == ("Kona", "only")
     assert keep_session_car(None, ("Tesla", "identity"), {"Tesla"}) == ("Tesla", "identity")
+
+
+def test_report_time_counts_an_awake_car() -> None:
+    from simple_charge.planner import report_time
+
+    changed = PLUG_IN - timedelta(days=2)  # the cable sensor said "off" two days ago
+    awake = PLUG_IN + timedelta(minutes=2)  # the car woke up after the plug-in and still said "off"
+    assert report_time(changed, awake) == awake
+    assert car_plug_state(True, False, report_time(changed, awake), PLUG_IN) == CarPlug.NO
+    assert car_plug_state(True, False, report_time(changed, None), PLUG_IN) == CarPlug.ASSUMED  # asleep: unknown
+    assert report_time(None, None) is None

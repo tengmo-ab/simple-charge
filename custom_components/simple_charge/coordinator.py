@@ -24,6 +24,7 @@ from .const import (
     CAR_PREFIXES,
     CONF_BATTERY_KWH,
     CONF_BLOCK_TOLERANCE,
+    CONF_CAR_AWAKE_ENTITY,
     CONF_CAR_BATTERY_KWH,
     CONF_CAR_DURATION_ENTITY,
     CONF_CAR_IDENTITY_ENTITY,
@@ -106,6 +107,7 @@ from .planner import (
     pick_car,
     pick_sync_car,
     remaining_from_car,
+    report_time,
     soc_duration,
 )
 from .prices import average, merge_slots, parse_list, slots_from_attributes
@@ -184,6 +186,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         # The power the charger measured since the last plug-in, a hint of which car it is.
         self.plug_power_kw: float | None = None
         self._car_readings: dict[str, tuple[Any, ...]] = {}
+        self._awake_seen: dict[str, datetime] = {}  # when each car was last seen awake (online)
         self._charged_at_readings: dict[str, timedelta] = {}
         self.plugged_at: datetime | None = None
         # A short charge right after a plug-in, so the car wakes up, reports to its
@@ -289,6 +292,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                 CONF_CAR_LIMIT_ENTITY,
                 CONF_CAR_LOCATION_ENTITY,
                 CONF_CAR_PLUG_ENTITY,
+                CONF_CAR_AWAKE_ENTITY,
             ):
                 if self._car_opt(prefix, key):
                     watched.append(self._car_opt(prefix, key))
@@ -530,7 +534,15 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             return dt_util.parse_datetime(state.state) if state is not None else None
         plug = self._car_opt(prefix, CONF_CAR_PLUG_ENTITY)
         state = self.hass.states.get(plug) if plug else None
-        return state.last_changed if state is not None else None
+        return report_time(state.last_changed if state is not None else None, self._awake_seen.get(prefix))
+
+    def _note_awake(self, now: datetime) -> None:
+        """Remember when each car was seen awake: its plug report is current then (2.8.3)."""
+        for prefix in self._car_prefixes():
+            entity_id = self._car_opt(prefix, CONF_CAR_AWAKE_ENTITY)
+            state = self.hass.states.get(entity_id) if entity_id else None
+            if state is not None and state.state == "on":
+                self._awake_seen[prefix] = now
 
     def _charger_power_kw(self) -> float | None:
         entity_id = self.options.get(CONF_CHARGER_POWER_ENTITY)
@@ -715,6 +727,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         charged_for_round = bool(self._last_charge_now) and not self._last_was_wake
         self.round.advance(now, charged_for_round, self.connected, finished)
         self._track_power()
+        self._note_awake(now)
         self._update_car()
         if self.duration_from_soc:
             self.remaining = self.duration

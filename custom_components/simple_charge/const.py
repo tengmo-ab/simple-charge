@@ -50,6 +50,7 @@ CONF_CAR_SOC_ENTITY: Final = "car_soc_entity"
 CONF_CAR_LIMIT_ENTITY: Final = "car_limit_entity"
 CONF_CAR_BATTERY_KWH: Final = "car_battery_kwh"
 CONF_CAR_POWER_KW: Final = "car_power_kw"
+CONF_CAR_AWAKE_ENTITY: Final = "car_awake_entity"
 # Settings of a second car use the same names with this prefix instead of "car_".
 CAR2_PREFIX: Final = "car2_"
 CAR_PREFIXES: Final = ("car_", CAR2_PREFIX)

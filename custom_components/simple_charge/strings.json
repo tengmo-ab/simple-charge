@@ -58,6 +58,7 @@
           "car_location_entity": "Car location",
           "car_plug_entity": "Car plugged in sensor",
           "car_updated_entity": "Car data last updated",
+          "car_awake_entity": "Car awake (online) sensor",
           "car_refresh_button": "Button that fetches fresh car data",
           "charger_power_entity": "Charger power sensor",
           "car_identity_entity": "Which car is at the charger"
@@ -73,6 +74,7 @@
           "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
           "car_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car_awake_entity": "Optional, for cars without a 'last updated' sensor (Tesla: the Status sensor). While the car is awake its plug report is current, so 'not plugged in' then counts.",
           "car_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
           "charger_power_entity": "The charger's power meter. The power after a plug-in (the wake-up charge is enough) is matched to each car's usual power.",
           "car_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
@@ -92,6 +94,7 @@
           "car2_location_entity": "Car location",
           "car2_plug_entity": "Car plugged in sensor",
           "car2_updated_entity": "Car data last updated",
+          "car2_awake_entity": "Car awake (online) sensor",
           "car2_refresh_button": "Button that fetches fresh car data",
           "car2_identity_entity": "Which car is at the charger"
         },
@@ -106,6 +109,7 @@
           "car2_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car2_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
           "car2_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car2_awake_entity": "Optional, for cars without a 'last updated' sensor (Tesla: the Status sensor). While the car is awake its plug report is current, so 'not plugged in' then counts.",
           "car2_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
           "car2_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
         }
@@ -212,6 +216,7 @@
           "car_location_entity": "Car location",
           "car_plug_entity": "Car plugged in sensor",
           "car_updated_entity": "Car data last updated",
+          "car_awake_entity": "Car awake (online) sensor",
           "car_refresh_button": "Button that fetches fresh car data",
           "charger_power_entity": "Charger power sensor",
           "car_identity_entity": "Which car is at the charger"
@@ -227,6 +232,7 @@
           "car_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
           "car_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car_awake_entity": "Optional, for cars without a 'last updated' sensor (Tesla: the Status sensor). While the car is awake its plug report is current, so 'not plugged in' then counts.",
           "car_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
           "charger_power_entity": "The charger's power meter. The power after a plug-in (the wake-up charge is enough) is matched to each car's usual power.",
           "car_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
@@ -246,6 +252,7 @@
           "car2_location_entity": "Car location",
           "car2_plug_entity": "Car plugged in sensor",
           "car2_updated_entity": "Car data last updated",
+          "car2_awake_entity": "Car awake (online) sensor",
           "car2_refresh_button": "Button that fetches fresh car data",
           "car2_identity_entity": "Which car is at the charger"
         },
@@ -260,6 +267,7 @@
           "car2_location_entity": "The car only counts when this is 'home' (device tracker) or 'on'.",
           "car2_plug_entity": "The car's own plug sensor. Off only counts when it is newer than the plug-in.",
           "car2_updated_entity": "A timestamp of the car's last real report. Without it, the plug sensor's last change is used.",
+          "car2_awake_entity": "Optional, for cars without a 'last updated' sensor (Tesla: the Status sensor). While the car is awake its plug report is current, so 'not plugged in' then counts.",
           "car2_refresh_button": "Pressed once after a car is plugged in (it wakes the car, so it is not pressed more often). With two cars every car at home is asked.",
           "car2_identity_entity": "Optional, for example a camera that sees which car is parked at the charger. Its state is matched against the car names."
         }

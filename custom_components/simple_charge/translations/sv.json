@@ -58,6 +58,7 @@
           "car_location_entity": "Bilens plats",
           "car_plug_entity": "Bilens inkopplad-sensor",
           "car_updated_entity": "Bilens data senast uppdaterad",
+          "car_awake_entity": "Bilen vaken (online)",
           "car_refresh_button": "Knapp som hämtar färsk bildata",
           "charger_power_entity": "Laddboxens effektsensor",
           "car_identity_entity": "Vilken bil står vid laddboxen"
@@ -73,6 +74,7 @@
           "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
           "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car_awake_entity": "Valfri, för bilar utan 'senast uppdaterad'-sensor (Tesla: Status-sensorn). När bilen är vaken är dess kontaktrapport aktuell, så 'inte inkopplad' räknas då.",
           "car_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
           "charger_power_entity": "Laddboxens effektmätare. Effekten efter en inkoppling (väckladdningen räcker) jämförs med varje bils vanliga effekt.",
           "car_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
@@ -92,6 +94,7 @@
           "car2_location_entity": "Bilens plats",
           "car2_plug_entity": "Bilens inkopplad-sensor",
           "car2_updated_entity": "Bilens data senast uppdaterad",
+          "car2_awake_entity": "Bilen vaken (online)",
           "car2_refresh_button": "Knapp som hämtar färsk bildata",
           "car2_identity_entity": "Vilken bil står vid laddboxen"
         },
@@ -106,6 +109,7 @@
           "car2_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car2_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
           "car2_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car2_awake_entity": "Valfri, för bilar utan 'senast uppdaterad'-sensor (Tesla: Status-sensorn). När bilen är vaken är dess kontaktrapport aktuell, så 'inte inkopplad' räknas då.",
           "car2_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
           "car2_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
         }
@@ -212,6 +216,7 @@
           "car_location_entity": "Bilens plats",
           "car_plug_entity": "Bilens inkopplad-sensor",
           "car_updated_entity": "Bilens data senast uppdaterad",
+          "car_awake_entity": "Bilen vaken (online)",
           "car_refresh_button": "Knapp som hämtar färsk bildata",
           "charger_power_entity": "Laddboxens effektsensor",
           "car_identity_entity": "Vilken bil står vid laddboxen"
@@ -227,6 +232,7 @@
           "car_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
           "car_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car_awake_entity": "Valfri, för bilar utan 'senast uppdaterad'-sensor (Tesla: Status-sensorn). När bilen är vaken är dess kontaktrapport aktuell, så 'inte inkopplad' räknas då.",
           "car_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
           "charger_power_entity": "Laddboxens effektmätare. Effekten efter en inkoppling (väckladdningen räcker) jämförs med varje bils vanliga effekt.",
           "car_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
@@ -246,6 +252,7 @@
           "car2_location_entity": "Bilens plats",
           "car2_plug_entity": "Bilens inkopplad-sensor",
           "car2_updated_entity": "Bilens data senast uppdaterad",
+          "car2_awake_entity": "Bilen vaken (online)",
           "car2_refresh_button": "Knapp som hämtar färsk bildata",
           "car2_identity_entity": "Vilken bil står vid laddboxen"
         },
@@ -260,6 +267,7 @@
           "car2_location_entity": "Bilen räknas bara när den här är 'home' (enhetsspårare) eller 'on'.",
           "car2_plug_entity": "Bilens egen kontaktsensor. Av räknas bara när den är nyare än inkopplingen.",
           "car2_updated_entity": "En tidsstämpel för bilens senaste riktiga rapport. Utan den används kontaktsensorns senaste ändring.",
+          "car2_awake_entity": "Valfri, för bilar utan 'senast uppdaterad'-sensor (Tesla: Status-sensorn). När bilen är vaken är dess kontaktrapport aktuell, så 'inte inkopplad' räknas då.",
           "car2_refresh_button": "Trycks en gång efter att en bil kopplats in (den väcker bilen, så den trycks inte oftare). Med två bilar tillfrågas varje bil som är hemma.",
           "car2_identity_entity": "Valfri, till exempel en kamera som ser vilken bil som står vid laddboxen. Dess tillstånd jämförs med bilnamnen."
         }
