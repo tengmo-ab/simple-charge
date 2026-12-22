@@ -47,6 +47,7 @@ from .const import (
     CONF_FORECAST_MARGIN,
     CONF_GARO_CHARGE_LIMIT,
     CONF_GARO_SCHEDULE_ENTITY,
+    CONF_GUEST_ENTITY,
     CONF_HYSTERESIS,
     CONF_LIMITER_SWITCH,
     CONF_MAX_WAIT_HOURS,
@@ -110,7 +111,7 @@ CAR_KEYS = (
     CONF_CAR_AWAKE_ENTITY,
     CONF_CAR_REFRESH_BUTTON,
 )
-SHARED_CAR_KEYS = (CONF_CHARGER_POWER_ENTITY, CONF_CAR_IDENTITY_ENTITY)
+SHARED_CAR_KEYS = (CONF_CHARGER_POWER_ENTITY, CONF_CAR_IDENTITY_ENTITY, CONF_GUEST_ENTITY)
 OPTIONAL_ADVANCED_KEYS = (
     CONF_STATUS_ENTITY,
     CONF_SOC_ENTITY,
@@ -353,6 +354,9 @@ class _Steps:
         )
         schema[vol.Optional(CONF_CAR_IDENTITY_ENTITY, description=_suggest(data, CONF_CAR_IDENTITY_ENTITY))] = _entity(
             ["sensor", "input_select", "input_text", "select"]
+        )
+        schema[vol.Optional(CONF_GUEST_ENTITY, description=_suggest(data, CONF_GUEST_ENTITY))] = _entity(
+            ["binary_sensor", "input_boolean"]
         )
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id="car", data_schema=vol.Schema(schema)

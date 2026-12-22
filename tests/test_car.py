@@ -98,23 +98,23 @@ def test_power_far_from_both_is_ignored() -> None:
 
 def test_power_never_picks_a_car_that_is_away() -> None:
     cars = _cars(CarPlug.ASSUMED, CarPlug.AWAY)
-    assert pick_car(cars, measured_kw=11.0) == (0, "only")
+    assert pick_car(cars, measured_kw=11.0) == (0, "elimination")
 
 
-def test_power_beats_a_stale_not_plugged() -> None:
-    assert pick_car(_cars(CarPlug.ASSUMED, CarPlug.NO), measured_kw=11.0) == (1, "power")
+def test_power_never_overrides_a_car_saying_not_plugged_in() -> None:
+    assert pick_car(_cars(CarPlug.ASSUMED, CarPlug.NO), measured_kw=11.0) == (0, "elimination")
 
 
 def test_pick_by_identity() -> None:
     cars = _cars(CarPlug.ASSUMED, CarPlug.ASSUMED)
     assert pick_car(cars, identity="Tesla") == (1, "identity")
     assert pick_car(cars, identity="Ingen") == (None, "ambiguous")
-    assert pick_car(cars, identity="Gästbil") == (None, "ambiguous")
+    assert pick_car(cars, identity="Gästbil") == (None, "guest_possible")
 
 
 def test_pick_by_plug_sensor_and_exclusion() -> None:
     assert pick_car(_cars(CarPlug.ASSUMED, CarPlug.YES)) == (1, "car")
-    assert pick_car(_cars(CarPlug.NO, CarPlug.ASSUMED)) == (1, "only")
+    assert pick_car(_cars(CarPlug.NO, CarPlug.ASSUMED)) == (1, "elimination")
     assert pick_car(_cars(CarPlug.NO, CarPlug.AWAY)) == (None, "none")
     assert pick_car(_cars(CarPlug.YES, CarPlug.YES)) == (None, "ambiguous")
 
@@ -163,7 +163,7 @@ def test_pick_does_not_flip_to_weaker_evidence_during_a_plug_in():
     assert keep_session_car(("Kona", "identity"), (None, "ambiguous"), {"Kona", "Tesla"}) == ("Kona", "identity")
     # Stronger evidence may move it, and a car that is ruled out is let go.
     assert keep_session_car(("Tesla", "identity"), ("Kona", "car_reported"), {"Kona", "Tesla"}) == ("Kona", "car_reported")
-    assert keep_session_car(("Tesla", "power"), ("Kona", "only"), {"Kona"}) == ("Kona", "only")
+    assert keep_session_car(("Tesla", "power"), ("Kona", "elimination"), {"Kona"}) == ("Kona", "elimination")
     assert keep_session_car(None, ("Tesla", "identity"), {"Tesla"}) == ("Tesla", "identity")
 
 
@@ -176,3 +176,42 @@ def test_report_time_counts_an_awake_car() -> None:
     assert car_plug_state(True, False, report_time(changed, awake), PLUG_IN) == CarPlug.NO
     assert car_plug_state(True, False, report_time(changed, None), PLUG_IN) == CarPlug.ASSUMED  # asleep: unknown
     assert report_time(None, None) is None
+
+
+def test_tesla_saying_not_plugged_in_means_the_kona():
+    # Seen live 21-22 Dec 2026: the Tesla woke at 21:19 and said "not plugged in",
+    # the Kona's cloud data was old, it drew 10.3 kW and the camera said Tesla.
+    # With no guest car around the Kona is the only car left.
+    cars = [
+        CarCandidate("Kona", CarPlug.ASSUMED, 9.7, fresh=False),
+        CarCandidate("Tesla", CarPlug.NO, 11.0, fresh=True),
+    ]
+    assert pick_car(cars, 10.3, "Tesla") == (0, "elimination")
+
+
+def test_a_guest_car_weakens_elimination():
+    cars = [
+        CarCandidate("Kona", CarPlug.ASSUMED, 9.7, fresh=False),
+        CarCandidate("Tesla", CarPlug.NO, 11.0, fresh=True),
+    ]
+    assert pick_car(cars, 10.3, guest=True) == (None, "guest_possible")
+    assert pick_car(cars, None, "Gästbil") == (None, "guest_possible")
+    # The car's own report still counts with a guest around.
+    cars[0] = CarCandidate("Kona", CarPlug.YES, 9.7, fresh=True)
+    assert pick_car(cars, None, guest=True) == (0, "car_reported")
+
+
+def test_power_is_ignored_when_the_cars_draw_about_the_same():
+    cars = [CarCandidate("Kona", CarPlug.ASSUMED, 9.7), CarCandidate("Tesla", CarPlug.ASSUMED, 11.0)]
+    assert pick_car(cars, 10.9) == (None, "ambiguous")
+    assert pick_car(cars, 10.9, "Tesla") == (1, "identity")
+    cars = [CarCandidate("Kona", CarPlug.ASSUMED, 7.4), CarCandidate("Tesla", CarPlug.ASSUMED, 11.0)]
+    assert pick_car(cars, 10.9) == (1, "power")
+
+
+def test_powers_separated():
+    from simple_charge.planner import powers_separated
+
+    assert powers_separated([9.2, 11.0])
+    assert not powers_separated([9.7, 11.0])
+    assert not powers_separated([11.0])

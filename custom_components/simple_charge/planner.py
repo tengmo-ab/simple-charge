@@ -417,50 +417,67 @@ class CarCandidate:
 
 
 # A measured charging power counts as this car's when it is this close to the car's
-# usual power and clearly closer than to any other car's.
+# usual power and clearly closer than to any other car's – and only when the cars' usual
+# powers are far enough apart to tell them apart at all (2.9.0): a Kona drawing 9–10.3 kW
+# and a Tesla at 11 kW are not, and a power reading between them is noise, not evidence.
 POWER_MATCH_KW = 1.0
 POWER_MATCH_GAP_KW = 0.5
+POWER_MIN_SEPARATION_KW = 1.5
 _NO_IDENTITY = {"", "none", "ingen", "unknown", "unavailable", "empty", "tom", "off"}
+_GUEST_WORDS = ("gäst", "guest", "okänd", "unknown car")
+
+
+def powers_separated(powers: list[float], min_kw: float = POWER_MIN_SEPARATION_KW) -> bool:
+    """Whether the cars' usual charging powers are far enough apart to tell them apart."""
+    ordered = sorted(p for p in powers if p)
+    return len(ordered) >= 2 and min(b - a for a, b in zip(ordered, ordered[1:], strict=False)) >= min_kw
 
 
 def pick_car(
     cars: list[CarCandidate],
     measured_kw: float | None = None,
     identity: str | None = None,
+    guest: bool = False,
 ) -> tuple[int | None, str]:
     """Which configured car is in the charger: (index or None, reason).
 
-    In order: a car that itself reported "plugged in" after the plug-in (the
-    strongest evidence there is), the power the charger measured (each car draws
-    its own typical power), a "which car" sensor (for example a camera), a car whose
-    older data says plugged in, and last the only car that is not ruled out. A car
-    that says it is away is never picked. One that says it is not plugged in (with
-    data newer than the plug-in) is only picked when the measured power clearly
-    says it is.
+    Strongest first:
+    1. car_reported – a car itself reported "plugged in" after the plug-in.
+    2. elimination – every other car is ruled out (it reported "not plugged in" after the
+       plug-in, or is away) and no guest car is around: the remaining one it is.
+    3. power – the measured power fits one car, only when the cars' usual powers are far
+       enough apart (POWER_MIN_SEPARATION_KW). It never overrides a car's own report.
+    4. identity – a "which car" sensor (for example a camera) names one car.
+    5. car – an older "plugged in" from exactly one car.
+    6. only – the only car not ruled out (not with a guest car around).
+    With a guest car around and nothing better, nobody is picked (the fixed time applies).
     """
+    ident = (identity or "").strip().casefold()
+    guest = guest or any(w in ident for w in _GUEST_WORDS)
     possible = [i for i, car in enumerate(cars) if car.plug not in (CarPlug.NO, CarPlug.AWAY)]
     reported = [i for i in possible if cars[i].plug == CarPlug.YES and cars[i].fresh]
     if len(reported) == 1:
         return reported[0], "car_reported"
-    if measured_kw is not None and measured_kw > 0:
-        known = sorted((abs(cars[i].power_kw - measured_kw), i) for i in range(len(cars)) if cars[i].power_kw)
-        if known and known[0][0] <= POWER_MATCH_KW:
-            if len(known) == 1 or known[1][0] - known[0][0] >= POWER_MATCH_GAP_KW:
-                if cars[known[0][1]].plug != CarPlug.AWAY:
-                    return known[0][1], "power"
+    # NO already means "reported after the plug-in" (see car_plug_state), so it is firm.
+    if len(possible) == 1 and len(cars) > 1 and not guest:
+        return possible[0], "elimination"
+    if measured_kw is not None and measured_kw > 0 and len(possible) >= 2:
+        if powers_separated([cars[i].power_kw for i in possible if cars[i].power_kw]):
+            known = sorted((abs(cars[i].power_kw - measured_kw), i) for i in possible if cars[i].power_kw)
+            if known[0][0] <= POWER_MATCH_KW and known[1][0] - known[0][0] >= POWER_MATCH_GAP_KW:
+                return known[0][1], "power"
     if not possible:
         return None, "none"
-    if identity is not None and identity.strip().casefold() not in _NO_IDENTITY:
-        wanted = identity.strip().casefold()
-        named = [i for i in possible if cars[i].name and cars[i].name.strip().casefold() in wanted]
+    if ident and ident not in _NO_IDENTITY and not guest:
+        named = [i for i in possible if cars[i].name and cars[i].name.strip().casefold() in ident]
         if len(named) == 1:
             return named[0], "identity"
     plugged = [i for i in possible if cars[i].plug == CarPlug.YES]
     if len(plugged) == 1:
         return plugged[0], "car"
-    if len(possible) == 1:
+    if len(possible) == 1 and not guest:
         return possible[0], "only"
-    return None, "ambiguous"
+    return None, "guest_possible" if guest else "ambiguous"
 
 
 def pick_sync_car(active: str | None, cars: list[tuple[str, bool | None, bool]]) -> str | None:
@@ -479,7 +496,7 @@ def pick_sync_car(active: str | None, cars: list[tuple[str, bool | None, bool]])
 # How much each reason for picking a car can be trusted. During one plug-in the
 # pick only moves to a car with an equally strong or stronger reason, so a camera
 # or a power reading near two cars' values cannot flip it back and forth.
-PICK_RANK = {"car_reported": 5, "power": 4, "identity": 3, "car": 2, "only": 1}
+PICK_RANK = {"car_reported": 6, "elimination": 5, "power": 4, "identity": 3, "car": 2, "only": 1}
 
 
 def keep_session_car(

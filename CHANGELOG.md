@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.9.0 – 2026-12-22
+
+- **New pick step "elimination"** (right after the car's own report): when every other car
+  reported "not plugged in" after the plug-in, or is away, the remaining car is the one in the
+  charger. 21 Dec: the Tesla woke and said "not plugged in" while the Kona's data was old – the
+  Kona is then the only car left, whatever the power reading or camera said.
+- **Measured power counts only when the cars can be told apart:** their usual powers must be at
+  least 1.5 kW apart. A Kona drawing 9–10.3 kW and a Tesla at 11 kW cannot, so a reading between
+  them no longer moves the pick. Power also no longer overrides a car's own "not plugged in".
+- **New option "Guest car at home"** (optional, *Car* step). While on – or the *which car* sensor
+  names a guest – elimination, the *which car* sensor and "only one left" no longer pick a car
+  (`car_reason: guest_possible`) and the fixed charging time applies unless a car reports itself.
+
 ## 2.8.3 – 2026-12-22
 
 - **New per car: "Car awake (online)" sensor** (optional, for cars without a "last updated"

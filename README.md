@@ -258,16 +258,26 @@ decided in this order (attributes `car` and `car_reason` on
 
 1. **car_reported** – exactly one car itself reported "plugged in" with data newer
    than the plug-in. Nothing beats the car's own fresh report.
-2. **power** – the power the charger measured since the plug-in is within 1 kW of
+2. **elimination** – every other car is ruled out: it reported "not plugged in" with
+   data newer than the plug-in (or awake after it), or it is away – and no guest car is
+   at home. Then the remaining car is the one in the charger. A car with a reliable
+   cloud API (Tesla) saying "not plugged in" thereby identifies a car with a slow one.
+3. **power** – the power the charger measured since the plug-in is within 1 kW of
    one car's *usual charging power* (and clearly closer than to the other). Set
-   the *charger power sensor* in the *Car* step. A 1-minute wake-up charge is
-   enough to measure it, so the right car is known before the plan is made.
-   It overrides a cached "not plugged in", never "away".
-3. **identity** – the *which car* sensor (for example a camera that sees which car
+   the *charger power sensor* in the *Car* step. Used only when the cars' usual powers
+   are at least 1.5 kW apart – closer than that, a reading between them is noise, not
+   evidence, and would only make the pick worry and flicker. It never overrides a car's
+   own "not plugged in" or "away".
+4. **identity** – the *which car* sensor (for example a camera that sees which car
    is parked at the charger) has a state that contains one car's name.
-4. **car** – exactly one car says it is plugged in (older data).
-5. **only** – only one car is not ruled out (away, or not plugged in after the
-   plug-in).
+5. **car** – exactly one car says it is plugged in (older data).
+6. **only** – only one car is not ruled out by older data.
+
+Optional *guest car at home* sensor (`binary_sensor`/`input_boolean`, *Car* step): while
+it is on – or the *which car* sensor names a guest ("gäst", "guest") – elimination,
+the *which car* sensor and *only* no longer pick a car (`car_reason: guest_possible`),
+because a car saying "not plugged in" no longer proves it is the other one. The fixed
+charging time applies unless a car reports itself.
 
 During one plug-in the pick only moves to a car with equally strong or stronger
 evidence, so a camera or a power reading between two cars cannot flip it.
@@ -278,7 +288,7 @@ after a plug-in.
 
 ## Roadmap
 
-- Guest cars: a separate guest charging time for an unknown car.
+- Guest cars: a separate guest charging time for an unknown car (guest detection exists since 2.9.0).
 - Charging power from the charger itself to fine-tune the needed time.
 
 ## Development

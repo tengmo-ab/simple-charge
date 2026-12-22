@@ -65,6 +65,9 @@ def car_key(prefix: str, key: str) -> str:
 # car" sensor (state = a car's name), shared by all cars.
 CONF_CHARGER_POWER_ENTITY: Final = "charger_power_entity"
 CONF_CAR_IDENTITY_ENTITY: Final = "car_identity_entity"
+# On while a car that is none of the configured ones (a guest) is at home: then ruling
+# out one car no longer proves it is the other one.
+CONF_GUEST_ENTITY: Final = "guest_entity"
 
 CONF_GARO_SCHEDULE_ENTITY: Final = "garo_schedule_entity"
 CONF_GARO_CHARGE_LIMIT: Final = "garo_charge_limit"

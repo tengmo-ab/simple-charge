@@ -46,6 +46,7 @@ from .const import (
     CONF_FORECAST_MARGIN,
     CONF_GARO_CHARGE_LIMIT,
     CONF_GARO_SCHEDULE_ENTITY,
+    CONF_GUEST_ENTITY,
     CONF_HYSTERESIS,
     CONF_MAX_WAIT_HOURS,
     CONF_NORDPOOL_AREA,
@@ -282,7 +283,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             *self.options.get(CONF_PRICE_ENTITIES, []),
             *self.options.get(CONF_FORECAST_ENTITIES, []),
         ]
-        for key in (CONF_REFERENCE_ENTITY, CONF_SOC_ENTITY, CONF_STATUS_ENTITY, CONF_CAR_IDENTITY_ENTITY):
+        for key in (CONF_REFERENCE_ENTITY, CONF_SOC_ENTITY, CONF_STATUS_ENTITY, CONF_CAR_IDENTITY_ENTITY, CONF_GUEST_ENTITY):
             if self.options.get(key):
                 watched.append(self.options[key])
         for prefix in self._car_prefixes():
@@ -633,7 +634,14 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
             index, self.car_reason = None, "none"
             self._session_pick = None
         else:
-            index, self.car_reason = pick_car(candidates, self.plug_power_kw, identity.state if identity is not None else None)
+            guest_id = self.options.get(CONF_GUEST_ENTITY)
+            guest = self.hass.states.get(guest_id) if guest_id else None
+            index, self.car_reason = pick_car(
+                candidates,
+                self.plug_power_kw,
+                identity.state if identity is not None else None,
+                guest=guest is not None and guest.state == "on",
+            )
             if self._session_plugged_at != self.plugged_at:
                 self._session_plugged_at = self.plugged_at
                 self._session_pick = None
