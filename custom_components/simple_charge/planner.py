@@ -412,6 +412,8 @@ class CarCandidate:
     name: str
     plug: CarPlug
     power_kw: float | None = None
+    # The car's own report is newer than the plug-in (not cached from before it).
+    fresh: bool = False
 
 
 # A measured charging power counts as this car's when it is this close to the car's
@@ -428,13 +430,18 @@ def pick_car(
 ) -> tuple[int | None, str]:
     """Which configured car is in the charger: (index or None, reason).
 
-    In order: the power the charger measured since the plug-in (each car draws its
-    own typical power), a "which car" sensor (for example a camera), the cars' own
-    plug sensors, and last the only car that is not ruled out. A car that says it
-    is away is never picked. One that says it is not plugged in (with data newer
-    than the plug-in) is only picked when the measured power clearly says it is.
+    In order: a car that itself reported "plugged in" after the plug-in (the
+    strongest evidence there is), the power the charger measured (each car draws
+    its own typical power), a "which car" sensor (for example a camera), a car whose
+    older data says plugged in, and last the only car that is not ruled out. A car
+    that says it is away is never picked. One that says it is not plugged in (with
+    data newer than the plug-in) is only picked when the measured power clearly
+    says it is.
     """
     possible = [i for i, car in enumerate(cars) if car.plug not in (CarPlug.NO, CarPlug.AWAY)]
+    reported = [i for i in possible if cars[i].plug == CarPlug.YES and cars[i].fresh]
+    if len(reported) == 1:
+        return reported[0], "car_reported"
     if measured_kw is not None and measured_kw > 0:
         known = sorted((abs(cars[i].power_kw - measured_kw), i) for i in range(len(cars)) if cars[i].power_kw)
         if known and known[0][0] <= POWER_MATCH_KW:
@@ -467,3 +474,23 @@ def pick_sync_car(active: str | None, cars: list[tuple[str, bool | None, bool]])
         return active if any(name == active and has_time for name, _home, has_time in cars) else None
     at_home = [name for name, home, has_time in cars if home is not False and has_time]
     return at_home[0] if len(at_home) == 1 else None
+
+
+# How much each reason for picking a car can be trusted. During one plug-in the
+# pick only moves to a car with an equally strong or stronger reason, so a camera
+# or a power reading near two cars' values cannot flip it back and forth.
+PICK_RANK = {"car_reported": 5, "power": 4, "identity": 3, "car": 2, "only": 1}
+
+
+def keep_session_car(
+    previous: tuple[str, str] | None,
+    picked: tuple[str | None, str],
+    possible: set[str],
+) -> tuple[str | None, str]:
+    """(car name, reason) after weighing a new pick against this plug-in's earlier one."""
+    if previous is None or previous[0] not in possible:
+        return picked
+    new_rank = PICK_RANK.get(picked[1], 0) if picked[0] is not None else 0
+    if picked[0] == previous[0] or new_rank >= PICK_RANK.get(previous[1], 0):
+        return picked
+    return previous

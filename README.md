@@ -254,16 +254,21 @@ Set up the second car in the *Second car* step. Which car is in the charger is
 decided in this order (attributes `car` and `car_reason` on
 `sensor.<name>_needed_charging_time`, plus `cars` with each car's view):
 
-1. **power** – the power the charger measured since the plug-in is within 1 kW of
+1. **car_reported** – exactly one car itself reported "plugged in" with data newer
+   than the plug-in. Nothing beats the car's own fresh report.
+2. **power** – the power the charger measured since the plug-in is within 1 kW of
    one car's *usual charging power* (and clearly closer than to the other). Set
    the *charger power sensor* in the *Car* step. A 1-minute wake-up charge is
    enough to measure it, so the right car is known before the plan is made.
    It overrides a cached "not plugged in", never "away".
-2. **identity** – the *which car* sensor (for example a camera that sees which car
+3. **identity** – the *which car* sensor (for example a camera that sees which car
    is parked at the charger) has a state that contains one car's name.
-3. **car** – exactly one car says it is plugged in.
-4. **only** – only one car is not ruled out (away, or not plugged in after the
+4. **car** – exactly one car says it is plugged in (older data).
+5. **only** – only one car is not ruled out (away, or not plugged in after the
    plug-in).
+
+During one plug-in the pick only moves to a car with equally strong or stronger
+evidence, so a camera or a power reading between two cars cannot flip it.
 
 When it is still unclear (`ambiguous`), or another car is plugged in, the fixed
 charging time applies. With every car at home, all refresh buttons are pressed

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.8.2 – 2026-12-22
+
+- **Fix: the wrong car could be picked mid-charge.** Seen live: the Kona was plugged
+  in and had itself reported "plugged in" after the plug-in, but it drew 10.3 kW
+  (between its usual 9.2 and the Tesla's 11.0), and the camera said Tesla. The pick
+  flipped to the Tesla, whose small need was already met, so charging stopped at
+  00:49 and the Kona stayed at 31 % instead of 50 %.
+  - A car that itself reports "plugged in" with data newer than the plug-in is now
+    the strongest evidence, above measured power and the "which car" sensor.
+    Older "plugged in" data still ranks below them.
+  - During one plug-in the pick only moves to a car with equally strong or stronger
+    evidence, so a camera or a power reading between two cars cannot flip it.
+- New `car_reason` value `car_reported`.
+
 ## 2.8.1 – 2026-12-17
 
 - **Fix:** *Copy charging time from the car* used another car's time when the car

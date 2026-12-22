@@ -99,6 +99,7 @@ from .planner import (
     Reason,
     car_hours_with_margin,
     car_plug_state,
+    keep_session_car,
     make_plan,
     merge_ranges,
     needed_duration_from_soc,
@@ -176,6 +177,9 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         # Which configured car is in the charger (its name), and why we think so.
         self.active_car: str | None = None
         self.car_reason: str | None = None
+        # The car picked during this plug-in, and why (kept against weaker evidence).
+        self._session_pick: tuple[str, str] | None = None
+        self._session_plugged_at: datetime | None = None
         self.cars: list[dict[str, Any]] = []
         # The power the charger measured since the last plug-in, a hint of which car it is.
         self.plug_power_kw: float | None = None
@@ -607,14 +611,29 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                 plug = car_plug_state(
                     self._car_home(prefix), self._car_plug_on(prefix), self._car_updated(prefix), self.plugged_at
                 )
-            candidates.append(CarCandidate(self._car_name(prefix), plug, self._car_power(prefix)))
+            updated = self._car_updated(prefix)
+            fresh = updated is not None and self.plugged_at is not None and updated > self.plugged_at
+            candidates.append(CarCandidate(self._car_name(prefix), plug, self._car_power(prefix), fresh))
             self._track_reading(prefix, raw)
         identity_id = self.options.get(CONF_CAR_IDENTITY_ENTITY)
         identity = self.hass.states.get(identity_id) if identity_id else None
         if self.connected is False:
             index, self.car_reason = None, "none"
+            self._session_pick = None
         else:
             index, self.car_reason = pick_car(candidates, self.plug_power_kw, identity.state if identity is not None else None)
+            if self._session_plugged_at != self.plugged_at:
+                self._session_plugged_at = self.plugged_at
+                self._session_pick = None
+            possible = {car.name for car in candidates if car.plug not in (CarPlug.NO, CarPlug.AWAY)}
+            name, self.car_reason = keep_session_car(
+                self._session_pick,
+                (candidates[index].name if index is not None else None, self.car_reason),
+                possible,
+            )
+            index = next((i for i, car in enumerate(candidates) if car.name == name), None) if name else None
+            if index is not None:
+                self._session_pick = (candidates[index].name, self.car_reason)
         self.cars = [
             {
                 "name": car.name,

@@ -4,10 +4,13 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from simple_charge.planner import (
+    CarCandidate,
     CarPlug,
     ChargeRound,
     car_hours_with_margin,
     car_plug_state,
+    keep_session_car,
+    pick_car,
     pick_sync_car,
     remaining_from_car,
 )
@@ -66,7 +69,7 @@ def test_stale_car_time_does_not_slide_the_plan():
 
 # -- several cars -------------------------------------------------------------
 
-from simple_charge.planner import CarCandidate, pick_car, soc_duration  # noqa: E402
+from simple_charge.planner import soc_duration  # noqa: E402
 
 KONA = "Kona"
 TESLA = "Tesla"
@@ -134,3 +137,31 @@ def test_sync_without_identified_car_needs_exactly_one_candidate():
     assert pick_sync_car(None, [("Kona", True, True), ("Tesla", True, True)]) is None
     assert pick_sync_car(None, [("Kona", None, True)]) == "Kona"
     assert pick_sync_car(None, [("Kona", False, True)]) is None
+
+
+def test_fresh_own_report_beats_camera_and_unclear_power():
+    # Seen live 21-22 Dec 2026: the Kona drew 10.3 kW (between its 9.2 and the
+    # Tesla's 11.0), the camera said Tesla, and the Kona itself had reported
+    # "plugged in" after the plug-in. The Kona must win.
+    cars = [
+        CarCandidate("Kona", CarPlug.YES, 9.2, fresh=True),
+        CarCandidate("Tesla", CarPlug.ASSUMED, 11.0, fresh=False),
+    ]
+    assert pick_car(cars, 10.3, "Tesla") == (0, "car_reported")
+
+
+def test_stale_plugged_in_does_not_beat_the_camera():
+    cars = [
+        CarCandidate("Kona", CarPlug.YES, 9.2, fresh=False),
+        CarCandidate("Tesla", CarPlug.ASSUMED, 11.0, fresh=False),
+    ]
+    assert pick_car(cars, None, "Tesla") == (1, "identity")
+
+
+def test_pick_does_not_flip_to_weaker_evidence_during_a_plug_in():
+    assert keep_session_car(("Kona", "power"), ("Tesla", "identity"), {"Kona", "Tesla"}) == ("Kona", "power")
+    assert keep_session_car(("Kona", "identity"), (None, "ambiguous"), {"Kona", "Tesla"}) == ("Kona", "identity")
+    # Stronger evidence may move it, and a car that is ruled out is let go.
+    assert keep_session_car(("Tesla", "identity"), ("Kona", "car_reported"), {"Kona", "Tesla"}) == ("Kona", "car_reported")
+    assert keep_session_car(("Tesla", "power"), ("Kona", "only"), {"Kona"}) == ("Kona", "only")
+    assert keep_session_car(None, ("Tesla", "identity"), {"Tesla"}) == ("Tesla", "identity")
