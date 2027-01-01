@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.1 – 2027-01-01
+
+- **Fix: reduced charging power after a Home Assistant restart during a charge.** The stop command
+  sent at start-up could be replaced by a start command right after it had turned the current limiter
+  on. The charger already reported "charging", so the limiter stayed on (seen live: 5.4 kW instead of
+  11 kW). The limiter is now checked together with the charger.
+
 ## 2.9.0 – 2026-12-22
 
 - **New pick step "elimination"** (right after the car's own report): when every other car

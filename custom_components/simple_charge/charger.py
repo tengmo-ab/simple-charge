@@ -92,7 +92,8 @@ class ChargerController:
     @callback
     def async_start(self) -> None:
         if self.target_entity:
-            self._unsub = async_track_state_change_event(self.hass, [self.target_entity], self._on_target_change)
+            entities = [self.target_entity] + ([self.limiter_switch] if self.limiter_switch else [])
+            self._unsub = async_track_state_change_event(self.hass, entities, self._on_target_change)
 
     @callback
     def _on_target_change(self, event: Event[EventStateChangedData]) -> None:
@@ -125,6 +126,17 @@ class ChargerController:
             return (state.state == STATE_ON) == want
         return state.state == (self.select_on if want else self.select_off)
 
+    def _limiter_wrong(self, want: bool) -> bool:
+        """True if the limiter holds the charger back (or is open) against ``want``.
+
+        A command cancelled half way (Home Assistant restarted during a charge)
+        can leave the limiter on although the charger itself already charges.
+        """
+        state = self.hass.states.get(self.limiter_switch) if self.limiter_switch else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return False
+        return (state.state == STATE_ON) == want
+
     async def async_set(self, want: bool) -> None:
         """Start (or replace) the job that brings the charger to ``want``."""
         if not self.enabled:
@@ -150,7 +162,7 @@ class ChargerController:
 
         while True:
             current = self.is_in_state(want)
-            if current:
+            if current and not self._limiter_wrong(want):
                 self._set_status(STATUS_OK)
                 return
             if loop.time() > give_up_at:
