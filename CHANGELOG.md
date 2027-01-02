@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.2 – 2027-01-02
+
+- **Fix: price sensors without a unit right after a restart.** The unit came from the price sensor, which
+  can be unavailable at start-up; Home Assistant then warned that the unit was changing and paused the
+  long-term statistics. The last known unit is now kept and remembered.
+
 ## 2.9.1 – 2027-01-01
 
 - **Fix: reduced charging power after a Home Assistant restart during a charge.** The stop command

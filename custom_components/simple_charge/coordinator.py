@@ -224,6 +224,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
                     value = dt_util.parse_datetime(value)
                 self.settings[key] = value
         self.daily_averages = dict(stored.get("daily_averages", {}))
+        self.unit = stored.get("unit")
         if stored.get("last_charge_end"):
             self.last_charge_end = dt_util.parse_datetime(stored["last_charge_end"])
         saved_round = stored.get("round") or {}
@@ -253,6 +254,7 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
         return {
             "settings": settings,
             "daily_averages": self.daily_averages,
+            "unit": self.unit,
             "last_charge_end": self.last_charge_end.isoformat() if self.last_charge_end else None,
             "round": {
                 "charged_s": round(self.round.charged.total_seconds(), 1),
@@ -413,19 +415,23 @@ class SimpleChargeCoordinator(DataUpdateCoordinator[Plan]):
     async def _collect_prices(self) -> None:
         tz = dt_util.get_default_time_zone()
         groups: list[list[PriceSlot]] = []
-        self.unit = None
+        unit: str | None = None
         for entity_id in self.options.get(CONF_PRICE_ENTITIES, []):
             state = self.hass.states.get(entity_id)
             slots: list[PriceSlot] = []
             if state is not None:
                 slots = slots_from_attributes(state.attributes, tz)
-                if self.unit is None:
-                    self.unit = state.attributes.get("unit_of_measurement")
+                if unit is None:
+                    unit = state.attributes.get("unit_of_measurement")
             if not slots:
                 slots = await self._nordpool_slots(entity_id)
-                if slots and self.unit is None and state is not None:
-                    self.unit = state.attributes.get("unit_of_measurement")
+                if slots and unit is None and state is not None:
+                    unit = state.attributes.get("unit_of_measurement")
             groups.append(slots)
+        if unit and unit != self.unit:
+            # Kept while the price sensor is unavailable (at start-up): a unit that comes and goes stops the statistics.
+            self.unit = unit
+            self._save()
         self.prices = merge_slots(*groups)
 
         forecast_groups = []
